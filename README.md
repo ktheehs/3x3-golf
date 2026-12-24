@@ -12,6 +12,12 @@ Nine holes use two standard shuffled decks with a rotating starter. All nine slo
 
 Kings are zero, aces one, jacks and queens ten. Other ranks score their number. Only equal ranks match. Adjacent vertical pairs and triples score zero. A matching two-by-two scores −10. Each card counts once, choosing the lowest available score. Shared winners tie for first. Statistics count outright wins. Local SwiftData holds the current game and completed scorecards. Replacing a live game and clearing history each require confirmation.
 
+## TestFlight build numbers
+
+Use the integer shown in Settings under **Build** to identify the installed app. Xcode Cloud automatically assigns the next build number when it archives the app. There is no project-file bump for each TestFlight upload. The project’s build number of `1` is the default for local builds.
+
+The Apple release version stays at `1.0` for this TestFlight series. Change the release version in Xcode and App Store Connect when preparing a new App Store version. If switching back to Xcode Cloud after a manual upload with a higher build number, set the next Cloud build number above the highest one already uploaded for this release.
+
 ## Verification
 
 Run `swift test -c release` at the project root for the portable engine, archive and AI tests. Open the project in Xcode and use Product → Test for the separate UI smoke test. Its launch argument selects an isolated SwiftData store.
