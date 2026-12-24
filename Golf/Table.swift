@@ -11,7 +11,6 @@ struct Table: View {
   @AppStorage("contrast") private var contrast = false
   @AppStorage("alternate") private var alternate = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var showingOpponents = true
   @State private var inspecting: Int?
   private var mustFlip: Bool {
     game.legal.contains {
@@ -21,7 +20,6 @@ struct Table: View {
   }
 
   private var human: Player { game.players[0] }
-  private var opponents: ArraySlice<Player> { game.players.dropFirst() }
   private var isHumanTurn: Bool { game.current == 0 && !game.finished }
   private var hand: [Card?] { human.grid.map { $0.up ? $0.card : nil } }
   private var marked: Set<Int> {
@@ -32,40 +30,50 @@ struct Table: View {
   var body: some View {
     GeometryReader { proxy in
       let narrow = proxy.size.width < 600
-      ZStack {
-        Color.fairway.ignoresSafeArea()
-        ScrollView {
-          VStack(spacing: narrow ? 9 : 14) {
-            header
-            opponentStrip(narrow: narrow)
-            Spacer(minLength: 0)
-            if narrow {
-              humanBoard(
-                maxWidth: min(
-                  proxy.size.width - 30,
-                  max(208, (proxy.size.height - (showingOpponents ? 390 : 302)) * 0.96), 390),
-                compact: true)
-            } else {
-              HStack(alignment: .center, spacing: 28) {
+      let inset: CGFloat = narrow ? 14 : 28
+      VStack(spacing: 0) {
+        VStack(spacing: 9) {
+          header
+          opponentField(width: proxy.size.width - inset * 2)
+        }
+        .padding(.horizontal, inset)
+        .padding(.vertical, 8)
+        .overlay(alignment: .bottom) {
+          Rectangle().fill(Color.ivory.opacity(0.12)).frame(height: 1)
+        }
+
+        GeometryReader { playArea in
+          ScrollView {
+            VStack(spacing: narrow ? 9 : 14) {
+              Spacer(minLength: 0)
+              if narrow {
                 humanBoard(
                   maxWidth: min(
-                    proxy.size.width * 0.44, max(220, (proxy.size.height - 246) * 0.7), 410),
-                  compact: false)
+                    proxy.size.width - inset * 2,
+                    max(208, (playArea.size.height - 222) * 0.96), 390),
+                  compact: true)
                 actionPanel
-                  .frame(maxWidth: 300)
+              } else {
+                HStack(alignment: .center, spacing: 28) {
+                  humanBoard(
+                    maxWidth: min(
+                      proxy.size.width * 0.44, max(220, (playArea.size.height - 100) * 0.7), 410),
+                    compact: false)
+                  actionPanel.frame(maxWidth: 300)
+                }
+                .frame(maxWidth: .infinity)
               }
-              .frame(maxWidth: .infinity)
+              Spacer(minLength: 0)
+              footer
             }
-            if narrow { actionPanel }
-            Spacer(minLength: 0)
-            footer
+            .padding(.horizontal, inset)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: playArea.size.height)
           }
-          .padding(.horizontal, narrow ? 14 : 28)
-          .padding(.top, 8)
-          .padding(.bottom, 10)
-          .frame(maxWidth: .infinity, minHeight: proxy.size.height)
-        }.scrollBounceBehavior(.basedOnSize)
+          .scrollBounceBehavior(.basedOnSize)
+        }
       }
+      .background(Color.fairway.ignoresSafeArea())
       .animation(
         reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82), value: game.held?.id
       )
@@ -125,79 +133,83 @@ struct Table: View {
     }
   }
 
-  private func opponentStrip(narrow: Bool) -> some View {
-    VStack(spacing: 7) {
-      Button {
-        showingOpponents.toggle()
-      } label: {
-        HStack(spacing: 7) {
-          Text("THE FIELD").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1.5)
-          Text("\(opponents.count)").font(.system(size: 10, weight: .bold, design: .rounded))
-            .foregroundStyle(Color.gold)
-          Spacer()
-          if !showingOpponents {
-            Text(opponents.map(\.name).joined(separator: "  ·  "))
-              .font(.system(size: 11, weight: .medium, design: .rounded)).lineLimit(1)
-              .foregroundStyle(Color.ivory.opacity(0.72))
-          }
-          Image(systemName: showingOpponents ? "chevron.up" : "chevron.down").font(
-            .system(size: 10, weight: .bold))
-        }
+  private func opponentField(width: CGFloat) -> some View {
+    let seats = 1..<game.players.count
+    let gap: CGFloat = 6
+    let seatsPerRow = max(1, Int((width + gap) / (64 + gap)))
+    let rows = (seats.count + seatsPerRow - 1) / seatsPerRow
+    let columns = max(1, (seats.count + rows - 1) / max(1, rows))
+    return VStack(alignment: .leading, spacing: 5) {
+      Text("THE FIELD")
+        .font(.system(size: 10, weight: .bold, design: .rounded))
+        .tracking(1.5)
         .foregroundStyle(Color.sage)
-        .padding(.horizontal, 4)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(showingOpponents ? "Hide opponents" : "Show opponents")
-      if showingOpponents {
-        ScrollViewReader { reader in
-          ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-              ForEach(1..<game.players.count, id: \.self) { i in
-                opponentTile(game.players[i], index: i).id(i)
-              }
-            }
-          }
-          .onChange(of: game.current) { _, i in
-            if i > 0 { reader.scrollTo(i, anchor: .center) }
-          }
+        .accessibilityAddTraits(.isHeader)
+
+      LazyVGrid(
+        columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns),
+        spacing: gap
+      ) {
+        ForEach(seats, id: \.self) { index in
+          opponentTile(game.players[index], index: index)
         }
       }
     }
+    .frame(maxWidth: CGFloat(columns) * 116 + CGFloat(columns - 1) * gap)
+    .frame(maxWidth: .infinity)
   }
 
   private func opponentTile(_ player: Player, index: Int) -> some View {
-    let active = game.current == index
+    let active = !game.finished && game.current == index
+    let outline = RoundedRectangle(cornerRadius: 9)
     return Button {
       inspecting = index
     } label: {
       VStack(spacing: 3) {
-        HStack(spacing: 4) {
-          Text(player.name).lineLimit(1)
-          Text(String(player.total)).foregroundStyle(Color.gold)
-        }.font(.caption2.bold())
-        ForEach(0..<3, id: \.self) { row in
-          HStack(spacing: 3) {
-            ForEach(0..<3, id: \.self) { col in
-              let slot = player.grid[3 * row + col]
-              Text(slot.up ? slot.card.label : "·")
-                .font(.system(size: 11, weight: .bold, design: .serif))
-                .foregroundStyle(slot.up ? Color.pine : Color.sage)
-                .frame(width: 17, height: 15)
-                .background(
-                  slot.up ? Color.ivory : Color.pine, in: RoundedRectangle(cornerRadius: 3)
-                )
-                .contentTransition(.numericText())
+        HStack(spacing: 3) {
+          Text(player.name)
+            .fontWeight(active ? .heavy : .semibold)
+            .lineLimit(1)
+          Spacer(minLength: 0)
+          Text(String(player.total)).monospacedDigit().fixedSize()
+        }
+        .font(.system(size: 11, design: .rounded))
+        .foregroundStyle(active ? Color.gold : Color.ivory)
+        .padding(.horizontal, 5)
+
+        Grid(horizontalSpacing: 2, verticalSpacing: 2) {
+          ForEach(0..<3, id: \.self) { row in
+            GridRow {
+              ForEach(0..<3, id: \.self) { column in
+                let slot = player.grid[row * 3 + column]
+                Text(slot.up ? slot.card.label : "·")
+                  .font(.system(size: active ? 12 : 9, weight: .bold, design: .serif))
+                  .foregroundStyle(slot.up ? Color.pine : Color.sage)
+                  .frame(width: active ? 19 : 15, height: active ? 15 : 11)
+                  .background(
+                    slot.up ? Color.ivory : Color.pine, in: RoundedRectangle(cornerRadius: 3)
+                  )
+                  .contentTransition(.numericText())
+              }
             }
           }
         }
-      }.foregroundStyle(Color.ivory).frame(width: 76).padding(.vertical, 5)
-        .background(Color.ivory.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(
-          RoundedRectangle(cornerRadius: 10).stroke(active ? Color.gold : Color.clear, lineWidth: 2)
-        )
-    }.buttonStyle(.plain)
-      .accessibilityLabel("Inspect \(player.name), \(player.total) points")
+        .frame(height: 49)
+      }
+      .padding(.vertical, 4)
+      .frame(maxWidth: .infinity)
+      .background(active ? Color.pine : Color.ivory.opacity(0.13), in: outline)
+      .overlay {
+        outline.strokeBorder(
+          active ? Color.gold : Color.ivory.opacity(0.18),
+          lineWidth: active ? 2 : 1)
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("\(player.name), \(player.total) points")
+    .accessibilityValue(active ? "Taking a turn" : "")
+    .accessibilityHint("Opens this opponent’s grid")
   }
 
   private func humanBoard(maxWidth: CGFloat, compact: Bool) -> some View {
@@ -555,15 +567,32 @@ private struct Tilt: ViewModifier {
 }
 
 #if DEBUG
-private struct TablePreview: View {
-  @State var game = Game(
-    names: ["You", "Hazel", "Ari", "Mina", "Theo", "Sam", "Felix", "Rose", "Lily"],
-    difficulties: Array(repeating: .medium, count: 9))
-  var body: some View {
-    Table(game: game, play: { game.play($0) }, menu: {}, scores: {})
-  }
-}
+  private struct TablePreview: View {
+    @State private var game: Game
 
-#Preview("Compact", traits: .fixedLayout(width: 375, height: 700)) { TablePreview() }
-#Preview("Expanded", traits: .fixedLayout(width: 800, height: 740)) { TablePreview() }
+    init(activeOpponent: Int = 0) {
+      var preview = Game(
+        names: ["You", "Hazel", "Ari", "Mina", "Theo", "Sam", "Felix", "Rose", "Lily"],
+        difficulties: Array(repeating: .medium, count: 9))
+      preview.current = activeOpponent
+      for index in preview.players.indices.dropFirst() {
+        for slot in 0..<index {
+          preview.players[index].grid[slot].up = true
+        }
+      }
+      _game = State(initialValue: preview)
+    }
+
+    var body: some View {
+      Table(game: game, play: { game.play($0) }, menu: {}, scores: {})
+    }
+  }
+
+  #Preview("Compact", traits: .fixedLayout(width: 375, height: 700)) { TablePreview() }
+  #Preview("Compact · AI turn", traits: .fixedLayout(width: 320, height: 600)) {
+    TablePreview(activeOpponent: 8)
+  }
+  #Preview("Expanded", traits: .fixedLayout(width: 800, height: 740)) {
+    TablePreview(activeOpponent: 3)
+  }
 #endif
