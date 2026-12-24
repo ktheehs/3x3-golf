@@ -1,1 +1,21 @@
-# nine-card-blind-golf
+# 3x3 Golf
+
+Offline, portrait-first SwiftUI card golf for one player and 3–8 computer opponents. Open **3x3Golf.xcodeproj** in Xcode with an iOS 27 or newer SDK. Select the shared **3x3Golf** scheme and an iPhone simulator running iOS 27 or newer, then choose Run. For a physical device select your signing team and a unique bundle identifier. No third-party packages or network access are needed by the app.
+
+The Xcode project uses the installed iPhone SDK and a 27.0 deployment target. It lays out the table from the available window geometry. Widths of 600 points and above put the controls next to the grid. Compact and expanded canvas previews use illustrative sizes. Apple SDK documentation and Duo hardware were unavailable during development. No device-specific API or compatibility claim has been verified. Check both displays on Duo and switch between them while holding a card. The hand and turn must stay unchanged.
+
+## Playing
+
+Tap New game, select the opponent count and difficulty, and optionally change individual levels. Tap a pile, then tap a slot or drag the held card onto it. Tap an opponent to inspect their public grid. The menu includes rules, settings and exit to home. Sound and haptics are optional. Animations follow Reduce Motion.
+
+Nine holes use two standard shuffled decks with a rotating starter. All nine slots start hidden. Take a discard and use it, or draw stock and either swap any card or discard and flip a hidden card. After discarding with one hidden card left you may pass indefinitely. The first fully exposed grid gives each other player one final draw and action, then their remaining cards turn up automatically. Stock recycling keeps the top discard.
+
+Kings are zero, aces one, jacks and queens ten. Other ranks score their number. Only equal ranks match. Adjacent vertical pairs and triples score zero. A matching two-by-two scores −10. Each card counts once, choosing the lowest available score. Shared winners tie for first. Statistics count outright wins. Local SwiftData holds the current game and completed scorecards. Replacing a live game and clearing history each require confirmation.
+
+## Verification
+
+Run `swift test -c release` at the project root for the portable engine, archive and AI tests. Open the project in Xcode and use Product → Test for the separate UI smoke test. Its launch argument selects an isolated SwiftData store.
+
+Linux with Swift 6.2 ran 11 tests covering scores, moves, double-deck integrity, recycling, passes, final turns, archive round trips, hard square completion, and simulations for all supported counts and levels. Swift sources were syntax parsed and the project property list and scheme XML were validated. The Apple frameworks, signing, full app build, UI smoke test, SwiftData persistence on device, sound, VoiceOver and adaptive layouts still require Xcode or hardware validation.
+
+A separate randomized run of 24 games with two seats per difficulty, rotating levels by seat, averaged 255.9, 145.1 and 141.7 points for Easy, Medium and Hard respectively. Firsts including ties were 0, 12 and 12. This is a sample, not a guarantee. Hard samples unseen ranks using public information. It estimates the next player's opportunities with a one-move heuristic and does not search the full game tree.
