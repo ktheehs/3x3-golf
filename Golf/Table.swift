@@ -11,6 +11,8 @@ struct Table: View {
   @AppStorage("contrast") private var contrast = false
   @AppStorage("alternate") private var alternate = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @ScaledMetric(relativeTo: .footnote) private var opponentScale: CGFloat = 1
   @State private var inspecting: Int?
   private var mustFlip: Bool {
     game.legal.contains {
@@ -31,46 +33,30 @@ struct Table: View {
     GeometryReader { proxy in
       let narrow = proxy.size.width < 600
       let inset: CGFloat = narrow ? 14 : 28
-      VStack(spacing: 0) {
-        VStack(spacing: 9) {
-          header
-          opponentField(width: proxy.size.width - inset * 2)
-        }
-        .padding(.horizontal, inset)
-        .padding(.vertical, 8)
-        .overlay(alignment: .bottom) {
-          Rectangle().fill(Color.ivory.opacity(0.12)).frame(height: 1)
-        }
-
-        GeometryReader { playArea in
+      let width = proxy.size.width - inset * 2
+      Group {
+        if typeSize >= .xxLarge || proxy.size.height < 440 {
           ScrollView {
-            VStack(spacing: narrow ? 9 : 14) {
-              Spacer(minLength: 0)
-              if narrow {
-                humanBoard(
-                  maxWidth: min(
-                    proxy.size.width - inset * 2,
-                    max(208, (playArea.size.height - 222) * 0.96), 390),
-                  compact: true)
-                actionPanel
-              } else {
-                HStack(alignment: .center, spacing: 28) {
-                  humanBoard(
-                    maxWidth: min(
-                      proxy.size.width * 0.44, max(220, (playArea.size.height - 100) * 0.7), 410),
-                    compact: false)
-                  actionPanel.frame(maxWidth: 300)
-                }
-                .frame(maxWidth: .infinity)
-              }
-              Spacer(minLength: 0)
-              footer
+            VStack(spacing: 12) {
+              tableHeading(width: width, narrow: narrow)
+              playArea(width: width, height: proxy.size.height, narrow: narrow)
+                .padding(.horizontal, inset)
+                .padding(.bottom, 16)
             }
-            .padding(.horizontal, inset)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: playArea.size.height)
           }
-          .scrollBounceBehavior(.basedOnSize)
+        } else {
+          VStack(spacing: 0) {
+            tableHeading(width: width, narrow: narrow)
+            GeometryReader { viewport in
+              ScrollView {
+                playArea(width: width, height: viewport.size.height, narrow: narrow)
+                  .padding(.horizontal, inset)
+                  .padding(.vertical, 12)
+                  .frame(maxWidth: .infinity, minHeight: viewport.size.height)
+              }
+              .scrollBounceBehavior(.basedOnSize)
+            }
+          }
         }
       }
       .background(Color.fairway.ignoresSafeArea())
@@ -98,51 +84,90 @@ struct Table: View {
     .preferredColorScheme(.light)
   }
 
+  private func tableHeading(width: CGFloat, narrow: Bool) -> some View {
+    VStack(spacing: 10) {
+      header
+      opponentField(width: width, narrow: narrow)
+    }
+    .frame(width: width)
+    .frame(maxWidth: .infinity)
+    .padding(.top, narrow ? 16 : 28)
+    .padding(.bottom, 8)
+    .overlay(alignment: .bottom) {
+      Rectangle().fill(Color.ivory.opacity(0.12)).frame(height: 1)
+    }
+  }
+
+  @ViewBuilder
+  private func playArea(width: CGFloat, height: CGFloat, narrow: Bool) -> some View {
+    if narrow {
+      let boardWidth = min(width, max(278, (height - 178) * 1.06), 430)
+      VStack(spacing: 12) {
+        humanBoard(maxWidth: boardWidth, cardAspectRatio: 1.06)
+        actionPanel
+      }
+    } else {
+      let boardWidth = min(width * 0.62, max(310, (height - 90) * 0.88), 540)
+      HStack(spacing: 24) {
+        humanBoard(maxWidth: boardWidth, cardAspectRatio: 0.88)
+          .frame(width: boardWidth)
+        actionPanel.frame(maxWidth: 360)
+      }
+      .frame(maxWidth: .infinity)
+    }
+  }
+
   private var header: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: 10) {
       Button(action: menu) {
-        Image(systemName: "line.3.horizontal").foregroundStyle(Color.ivory)
-          .font(.system(size: 17, weight: .semibold))
-          .frame(width: 42, height: 42)
+        Image(systemName: "line.3.horizontal")
+          .font(.title3.weight(.semibold))
+          .foregroundStyle(Color.ivory)
+          .frame(minWidth: 50, minHeight: 50)
           .background(Color.ivory.opacity(0.14), in: Circle())
       }
       .accessibilityLabel("Menu")
+
       VStack(alignment: .leading, spacing: 2) {
-        Text("3×3 GOLF").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(2.4)
-          .foregroundStyle(Color.sage)
-        Text("Hole \(game.hole) of 9").font(.system(size: 21, weight: .semibold, design: .serif))
+        Text(game.final ? "FINAL TURN" : "3×3 GOLF")
+          .font(.system(.footnote, design: .rounded).bold())
+          .tracking(1.2)
+          .foregroundStyle(game.final ? Color.gold : Color.sage)
+        Text("Hole \(game.hole) of 9")
+          .font(.system(.title, design: .serif).weight(.semibold))
           .foregroundStyle(Color.ivory)
       }
-      Spacer()
-      if game.final {
-        Text("FINAL TURN").font(.system(size: 10, weight: .bold, design: .rounded)).tracking(1.3)
-          .padding(.horizontal, 11).padding(.vertical, 7).background(
-            Color.gold.opacity(0.2), in: Capsule()
-          ).foregroundStyle(Color.gold)
-      }
+      .layoutPriority(1)
+
+      Spacer(minLength: 0)
+
       Button(action: scores) {
-        VStack(spacing: 1) {
-          Text("SCORE").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1.1)
-          Text("\(human.total)").font(.system(size: 18, weight: .semibold, design: .serif))
+        VStack(spacing: 0) {
+          Text("SCORE").font(.footnote.bold())
+          Text("\(human.total)").font(.system(.title2, design: .serif).bold())
+            .monospacedDigit()
         }
         .foregroundStyle(Color.ivory)
-        .frame(minWidth: 54, minHeight: 42)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .frame(minWidth: 60, minHeight: 50)
         .background(Color.ivory.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
       }
       .accessibilityLabel("Scores. Your total is \(human.total)")
     }
   }
 
-  private func opponentField(width: CGFloat) -> some View {
+  private func opponentField(width: CGFloat, narrow: Bool) -> some View {
     let seats = 1..<game.players.count
     let gap: CGFloat = 6
-    let seatsPerRow = max(1, Int((width + gap) / (64 + gap)))
+    let minimumTileWidth = (narrow ? 67 : 88) * opponentScale
+    let seatsPerRow = max(1, Int((width + gap) / (minimumTileWidth + gap)))
     let rows = (seats.count + seatsPerRow - 1) / seatsPerRow
     let columns = max(1, (seats.count + rows - 1) / max(1, rows))
     return VStack(alignment: .leading, spacing: 5) {
       Text("THE FIELD")
-        .font(.system(size: 10, weight: .bold, design: .rounded))
-        .tracking(1.5)
+        .font(.system(.footnote, design: .rounded).bold())
+        .tracking(1)
         .foregroundStyle(Color.sage)
         .accessibilityAddTraits(.isHeader)
 
@@ -155,7 +180,7 @@ struct Table: View {
         }
       }
     }
-    .frame(maxWidth: CGFloat(columns) * 116 + CGFloat(columns - 1) * gap)
+    .frame(maxWidth: CGFloat(columns) * 144 * opponentScale + CGFloat(columns - 1) * gap)
     .frame(maxWidth: .infinity)
   }
 
@@ -173,19 +198,24 @@ struct Table: View {
           Spacer(minLength: 0)
           Text(String(player.total)).monospacedDigit().fixedSize()
         }
-        .font(.system(size: 11, design: .rounded))
+        .font(.system(size: 14 * opponentScale, design: .rounded))
         .foregroundStyle(active ? Color.gold : Color.ivory)
         .padding(.horizontal, 5)
 
-        Grid(horizontalSpacing: 2, verticalSpacing: 2) {
+        Grid(horizontalSpacing: 1.5 * opponentScale, verticalSpacing: 2 * opponentScale) {
           ForEach(0..<3, id: \.self) { row in
             GridRow {
               ForEach(0..<3, id: \.self) { column in
                 let slot = player.grid[row * 3 + column]
                 Text(slot.up ? slot.card.label : "·")
-                  .font(.system(size: active ? 12 : 9, weight: .bold, design: .serif))
+                  .font(
+                    .system(size: (active ? 15 : 12) * opponentScale, weight: .bold, design: .serif)
+                  )
                   .foregroundStyle(slot.up ? Color.pine : Color.sage)
-                  .frame(width: active ? 19 : 15, height: active ? 15 : 11)
+                  .frame(
+                    width: (active ? 21 : 18) * opponentScale,
+                    height: (active ? 18 : 15) * opponentScale
+                  )
                   .background(
                     slot.up ? Color.ivory : Color.pine, in: RoundedRectangle(cornerRadius: 3)
                   )
@@ -194,7 +224,7 @@ struct Table: View {
             }
           }
         }
-        .frame(height: 49)
+        .frame(height: 58 * opponentScale)
       }
       .padding(.vertical, 4)
       .frame(maxWidth: .infinity)
@@ -212,31 +242,28 @@ struct Table: View {
     .accessibilityHint("Opens this opponent’s grid")
   }
 
-  private func humanBoard(maxWidth: CGFloat, compact: Bool) -> some View {
+  private func humanBoard(maxWidth: CGFloat, cardAspectRatio: CGFloat) -> some View {
     VStack(spacing: 9) {
       HStack {
         VStack(alignment: .leading, spacing: 2) {
-          Text(human.name.uppercased()).font(.system(size: 10, weight: .bold, design: .rounded))
-            .tracking(1.4).foregroundStyle(Color.sage)
+          Text(human.name).font(.system(.subheadline, design: .rounded).bold()).foregroundStyle(
+            Color.sage)
           Text(
             isHumanTurn
               ? (mustFlip
                 ? "Flip a hidden card" : (game.held == nil ? "Draw a card" : "Choose a card"))
-              : (game.finished ? "Hole complete" : "Waiting on the field")
+              : (game.finished ? "Hole complete" : "\(game.players[game.current].name) is playing")
           )
-          .font(.system(size: 16, weight: .medium, design: .serif)).foregroundStyle(Color.ivory)
+          .font(.system(.title3, design: .serif).weight(.semibold)).foregroundStyle(Color.ivory)
         }
         Spacer()
         if !human.breakdown.squares.isEmpty {
-          Text("−10  SQUARE").font(.caption.bold()).foregroundStyle(Color.gold)
-        } else if game.final {
-          Text("LAST CHANCE").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1)
-            .foregroundStyle(Color.gold)
+          Text("−10 Square").font(.subheadline.bold()).foregroundStyle(Color.gold)
         }
       }
       Board(
         grid: human.grid, highlighted: marked, contrast: contrast, alternate: alternate,
-        compact: compact, dragID: isHumanTurn ? game.held?.id : nil
+        cardAspectRatio: cardAspectRatio, dragID: isHumanTurn ? game.held?.id : nil
       ) { index in
         guard isHumanTurn else { return }
         withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.78)) {
@@ -262,16 +289,18 @@ struct Table: View {
     VStack(spacing: 8) {
       if isHumanTurn, let held = game.held {
         HStack(spacing: 9) {
-          Text("IN HAND").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1.2)
-            .foregroundStyle(Color.sage)
           PlayingCard(
             card: held, faceUp: true, compact: true, alternate: alternate, contrast: contrast
           )
-          .frame(width: 43, height: 59)
+          .frame(width: 56, height: 70)
           .draggable("golf-\(held.id)")
-          Text("\(held.label)\(held.suit) · Tap or drag to replace").accessibilityIdentifier(
-            "heldCard"
-          ).font(.system(size: 11, design: .rounded)).foregroundStyle(Color.ivory.opacity(0.8))
+          VStack(alignment: .leading, spacing: 4) {
+            Text("\(held.label)\(held.suit) in hand")
+              .font(.headline)
+              .accessibilityIdentifier("heldCard")
+            Text("Tap or drag to replace").font(.subheadline)
+          }
+          .foregroundStyle(Color.ivory)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(9)
@@ -287,9 +316,9 @@ struct Table: View {
                   ? "Discard, then flip or pass" : "Discard and flip"),
               systemImage: "arrow.uturn.backward"
             )
-            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .font(.headline)
             .foregroundStyle(Color.ivory)
-            .frame(maxWidth: .infinity).padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 8)
             .background(Color.gold.opacity(0.18), in: RoundedRectangle(cornerRadius: 10))
           }
           .buttonStyle(.plain)
@@ -299,25 +328,20 @@ struct Table: View {
               : "Discard the stock card before choosing your next action.")
         }
       } else if isHumanTurn && mustFlip {
-        Text("Select any face-down card to reveal it.").font(.subheadline).foregroundStyle(
+        Text("Select any face-down card to reveal it.").font(.body).foregroundStyle(
           Color.ivory)
       } else {
-        HStack(spacing: 8) {
-          pileButton(
-            title: "STOCK", symbol: "square.stack.3d.up.fill", move: .stock,
-            enabled: isHumanTurn && game.legal.contains(.stock), hidden: true)
-          pileButton(
-            title: "DISCARD", symbol: "arrow.uturn.down", move: .discardPile,
-            enabled: isHumanTurn && game.legal.contains(.discardPile), hidden: false)
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 8) { drawPiles }
+          VStack(spacing: 8) { drawPiles }
         }
       }
       if isHumanTurn && game.legal.contains(.pass) {
         Button {
           play(.pass)
         } label: {
-          Text("Pass this turn").font(.system(size: 11, weight: .semibold, design: .rounded))
-            .foregroundStyle(Color.ivory.opacity(0.72)).frame(maxWidth: .infinity).padding(
-              .vertical, 8)
+          Text("Pass this turn").font(.headline)
+            .foregroundStyle(Color.ivory).frame(maxWidth: .infinity, minHeight: 44)
         }.buttonStyle(.plain)
       }
       if game.finished {
@@ -325,10 +349,19 @@ struct Table: View {
           Image(systemName: "flag.fill")
           Text("Hole complete · tap Scores for the card")
         }
-        .font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(Color.gold)
+        .font(.headline).foregroundStyle(Color.gold)
         .frame(maxWidth: .infinity).padding(.vertical, 8)
       }
     }
+  }
+
+  @ViewBuilder private var drawPiles: some View {
+    pileButton(
+      title: "Stock", symbol: "square.stack.3d.up.fill", move: .stock,
+      enabled: isHumanTurn && game.legal.contains(.stock), hidden: true)
+    pileButton(
+      title: "Discard", symbol: "arrow.uturn.down", move: .discardPile,
+      enabled: isHumanTurn && game.legal.contains(.discardPile), hidden: false)
   }
 
   private func pileButton(title: String, symbol: String, move: Move, enabled: Bool, hidden: Bool)
@@ -337,27 +370,33 @@ struct Table: View {
     Button {
       if enabled { play(move) }
     } label: {
-      VStack(spacing: 5) {
+      HStack(spacing: 8) {
         if hidden {
           PlayingCard(
             card: nil, faceUp: false, compact: true, alternate: alternate, contrast: contrast
-          ).frame(width: 43, height: 59)
+          )
+          .frame(width: 46, height: 58)
         } else if let top = game.discard.last {
           PlayingCard(
             card: top, faceUp: true, compact: true, alternate: alternate, contrast: contrast
-          ).frame(width: 43, height: 59)
+          )
+          .frame(width: 46, height: 58)
         } else {
-          Image(systemName: symbol).font(.system(size: 20, weight: .medium)).frame(
-            width: 43, height: 59
-          ).background(Color.ivory.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
+          Image(systemName: symbol)
+            .font(.title3)
+            .frame(width: 46, height: 58)
+            .background(Color.ivory.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
         }
-        Text(title).font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1)
-        Text(hidden ? "Draw" : (game.discard.last.map { "\($0.points) points" } ?? "Empty")).font(
-          .system(size: 9, design: .rounded)
-        ).opacity(0.68)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(title).font(.headline)
+          Text(hidden ? "Draw" : (game.discard.last.map { "\($0.points) pts" } ?? "Empty"))
+            .font(.subheadline)
+        }
+        .fixedSize(horizontal: true, vertical: false)
       }
-      .foregroundStyle(enabled ? Color.ivory : Color.ivory.opacity(0.4))
-      .frame(maxWidth: .infinity).padding(.vertical, 9)
+      .foregroundStyle(enabled ? Color.ivory : Color.ivory.opacity(0.72))
+      .padding(8)
+      .frame(maxWidth: .infinity)
       .background(
         enabled ? Color.ivory.opacity(0.1) : Color.ivory.opacity(0.045),
         in: RoundedRectangle(cornerRadius: 12)
@@ -375,26 +414,6 @@ struct Table: View {
     .accessibilityHint(
       hidden ? "The stock card is hidden until drawn." : "Draw the visible discard card.")
   }
-
-  private var footer: some View {
-    HStack(spacing: 7) {
-      Circle().fill(game.finished ? Color.gold : (game.current == 0 ? Color.gold : Color.sage))
-        .frame(width: 6, height: 6)
-      Text(
-        game.finished
-          ? "HOLE \(game.hole) COMPLETE"
-          : (game.current == 0
-            ? "YOUR TURN" : "\(game.players[game.current].name.uppercased()) IS PLAYING")
-      )
-      .font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1.25)
-      Spacer()
-      Text("LOW SCORE WINS").font(.system(size: 8, weight: .medium, design: .rounded)).tracking(0.8)
-        .foregroundStyle(Color.ivory.opacity(0.5))
-    }
-    .foregroundStyle(Color.sage)
-    .padding(.top, 7)
-    .overlay(alignment: .top) { Rectangle().fill(Color.ivory.opacity(0.12)).frame(height: 1) }
-  }
 }
 
 /// Reusable nine card board used by the table and score summaries.
@@ -404,6 +423,7 @@ struct Board: View {
   var contrast: Bool = false
   var alternate: Bool = false
   var compact: Bool = false
+  var cardAspectRatio: CGFloat? = nil
   var dragID: Int? = nil
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var onTap: ((Int) -> Void)? = nil
@@ -423,7 +443,7 @@ struct Board: View {
             card: slot.card, faceUp: slot.up, compact: compact, alternate: alternate,
             contrast: contrast
           )
-          .aspectRatio(compact ? 0.96 : 0.70, contentMode: .fit)
+          .aspectRatio(cardAspectRatio ?? (compact ? 0.96 : 0.70), contentMode: .fit)
           .overlay {
             RoundedRectangle(cornerRadius: 10)
               .stroke(
@@ -485,46 +505,61 @@ private struct PlayingCard: View {
   let contrast: Bool
 
   var body: some View {
-    ZStack {
-      RoundedRectangle(cornerRadius: compact ? 7 : 10)
-        .fill(faceUp ? Color.ivory : Color.pine)
+    let outline = RoundedRectangle(cornerRadius: compact ? 7 : 10)
+    GeometryReader { geometry in
+      let side = min(geometry.size.width, geometry.size.height)
       if faceUp, let card {
-        GeometryReader { geo in
-          let side = min(geo.size.width, geo.size.height)
-          ZStack {
-            Text(card.label).font(.system(size: side * 0.29, weight: .bold, design: .serif))
-              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            Text(card.suit).font(.system(size: side * 0.43)).offset(y: side * 0.07)
-            Text(String(card.points)).font(.system(size: side * 0.15, weight: .semibold))
-              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-          }.padding(side * 0.08).foregroundStyle(cardColor(card.suit))
+        HStack(spacing: 0) {
+          VStack(alignment: .leading, spacing: 0) {
+            Text(card.label)
+              .font(.system(size: side * 0.40, weight: .heavy, design: .serif))
+              .minimumScaleFactor(0.75)
+              .lineLimit(1)
+            Spacer(minLength: 0)
+            Text(String(card.points))
+              .font(.system(size: side * 0.23, weight: .bold, design: .rounded))
+              .monospacedDigit()
+          }
+          .frame(width: side * 0.42, alignment: .leading)
+
+          Text(card.suit)
+            .font(.system(size: side * 0.66, weight: .semibold))
+            .minimumScaleFactor(0.65)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .padding(side * 0.07)
+        .foregroundStyle(cardColor(card.suit))
       } else {
-        RoundedRectangle(cornerRadius: compact ? 4 : 7)
-          .stroke(Color.gold.opacity(contrast ? 0.9 : 0.62), lineWidth: 1)
-          .padding(4)
         ZStack {
-          ForEach(0..<3, id: \.self) { row in
-            HStack(spacing: compact ? 3 : 5) {
-              ForEach(0..<3, id: \.self) { col in
-                Circle().fill(Color.sage.opacity(contrast ? 0.95 : 0.72)).frame(
-                  width: compact ? 3 : 4, height: compact ? 3 : 4
-                ).overlay(Circle().stroke(Color.gold.opacity(0.5), lineWidth: 0.4))
+          RoundedRectangle(cornerRadius: compact ? 4 : 7)
+            .stroke(Color.gold.opacity(contrast ? 0.9 : 0.62), lineWidth: 1)
+            .padding(side * 0.07)
+
+          Grid(horizontalSpacing: side * 0.13, verticalSpacing: side * 0.13) {
+            ForEach(0..<3, id: \.self) { row in
+              GridRow {
+                ForEach(0..<3, id: \.self) { column in
+                  Circle().fill(Color.sage.opacity(contrast ? 0.95 : 0.8))
+                    .frame(width: side * 0.055, height: side * 0.055)
+                    .opacity(row == 1 && column == 1 ? 0 : 1)
+                }
               }
             }
-            .offset(y: CGFloat(row - 1) * (compact ? 8 : 12))
           }
-          Text(alternate ? "✦" : "G").font(
-            .system(size: compact ? 11 : 14, weight: .bold, design: .serif)
-          ).foregroundStyle(Color.gold).padding(3).background(Color.pine, in: Circle())
+          Text(alternate ? "✦" : "G")
+            .font(.system(size: side * 0.29, weight: .bold, design: .serif))
+            .foregroundStyle(Color.gold)
+            .padding(side * 0.025)
+            .background(Color.pine, in: Circle())
         }
       }
     }
-    .overlay(
-      RoundedRectangle(cornerRadius: compact ? 7 : 10).stroke(
+    .background(faceUp ? Color.ivory : Color.pine, in: outline)
+    .overlay {
+      outline.strokeBorder(
         faceUp ? Color.sand.opacity(0.8) : Color.gold.opacity(0.68), lineWidth: 1)
-    )
-
+    }
     .accessibilityHidden(true)
   }
 
@@ -575,6 +610,9 @@ private struct Tilt: ViewModifier {
         names: ["You", "Hazel", "Ari", "Mina", "Theo", "Sam", "Felix", "Rose", "Lily"],
         difficulties: Array(repeating: .medium, count: 9))
       preview.current = activeOpponent
+      for slot in [0, 4, 7] {
+        preview.players[0].grid[slot].up = true
+      }
       for index in preview.players.indices.dropFirst() {
         for slot in 0..<index {
           preview.players[index].grid[slot].up = true
@@ -591,6 +629,9 @@ private struct Tilt: ViewModifier {
   #Preview("Compact", traits: .fixedLayout(width: 375, height: 700)) { TablePreview() }
   #Preview("Compact · AI turn", traits: .fixedLayout(width: 320, height: 600)) {
     TablePreview(activeOpponent: 8)
+  }
+  #Preview("Compact · Larger Text", traits: .fixedLayout(width: 375, height: 700)) {
+    TablePreview().environment(\.dynamicTypeSize, .accessibility3)
   }
   #Preview("Expanded", traits: .fixedLayout(width: 800, height: 740)) {
     TablePreview(activeOpponent: 3)
