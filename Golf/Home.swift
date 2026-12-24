@@ -208,6 +208,12 @@ struct SettingsView: View {
         ) {
           Button("Delete history", role: .destructive, action: reset)
         }
+      if let buildNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
+        Section {
+          LabeledContent("Build", value: buildNumber)
+            .monospacedDigit()
+        }
+      }
     }.navigationTitle("Settings")
   }
 }
