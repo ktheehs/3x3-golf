@@ -37,7 +37,8 @@ struct Table: View {
           opponentField(width: proxy.size.width - inset * 2)
         }
         .padding(.horizontal, inset)
-        .padding(.vertical, 8)
+        .padding(.top, narrow ? 16 : 28)
+        .padding(.bottom, 8)
         .overlay(alignment: .bottom) {
           Rectangle().fill(Color.ivory.opacity(0.12)).frame(height: 1)
         }
