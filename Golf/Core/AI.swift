@@ -3,7 +3,7 @@ import Foundation
 /// A lightweight, information-set player. It only uses cards that are public in
 /// the observation; hidden cards are represented by their remaining-rank odds.
 enum AI {
-  static func choose(_ view: Observation, level: Difficulty) -> Move {
+  static func choose(_ view: AIObservation, level: Difficulty) -> Move {
     let legal = view.legal
     guard !legal.isEmpty else { return .pass }
     if level == .easy { return easyChoice(view, legal) }
@@ -35,7 +35,7 @@ enum AI {
     return best
   }
 
-  private static func easyChoice(_ view: Observation, _ legal: [Move]) -> Move {
+  private static func easyChoice(_ view: AIObservation, _ legal: [Move]) -> Move {
     if let held = view.held {
       let grid = view.grids[view.current]
       let targets = legal.compactMap { move -> (Int, Double)? in
@@ -54,7 +54,7 @@ enum AI {
   }
 
   private static func moveValue(
-    _ move: Move, view: Observation, grid: [Card?], base: Double,
+    _ move: Move, view: AIObservation, grid: [Card?], base: Double,
     average: Double, remaining: [Int], level: Difficulty
   ) -> Double {
     let myTotal = view.totals.indices.contains(view.current) ? view.totals[view.current] : 0
@@ -95,7 +95,7 @@ enum AI {
 
   private static func replacingBest(
     _ card: Card, grid: [Card?], base: Double, average: Double,
-    remaining: [Int], level: Difficulty, view: Observation
+    remaining: [Int], level: Difficulty, view: AIObservation
   ) -> Double {
     guard !grid.isEmpty else { return base + 1 }
     var values: [Double] = []
@@ -111,7 +111,7 @@ enum AI {
 
   private static func replacementValue(
     _ card: Card, at index: Int, grid: [Card?], base: Double,
-    average: Double, remaining: [Int], level: Difficulty, view: Observation
+    average: Double, remaining: [Int], level: Difficulty, view: AIObservation
   ) -> Double {
     guard index >= 0, index < grid.count else { return base + 1 }
     var changed = grid
@@ -193,7 +193,7 @@ enum AI {
     return bonus
   }
 
-  private static func threatAdjustment(card: Card, view: Observation, level: Difficulty) -> Double {
+  private static func threatAdjustment(card: Card, view: AIObservation, level: Difficulty) -> Double {
     guard level == .hard else { return 0 }
     var threat = 0.0
     for (player, grid) in view.grids.enumerated() where player != view.current {

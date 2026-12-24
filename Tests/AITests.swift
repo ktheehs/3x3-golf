@@ -5,13 +5,13 @@ import XCTest
 final class AITests: XCTestCase {
   func testDiscardDrawIsEvaluatedAsMandatoryUse() {
     let card = Card(id: 12)
-    let draw = Observation(
+    let draw = AIObservation(
       grids: [Array(repeating: nil, count: 9)], totals: [0], current: 0,
       discard: [card], held: nil, legal: [.discardPile], final: false,
       hole: 1, seen: [card])
     XCTAssertEqual(AI.choose(draw, level: .hard), .discardPile)
 
-    let held = Observation(
+    let held = AIObservation(
       grids: draw.grids, totals: [0], current: 0, discard: [], held: card,
       legal: (0..<9).map(Move.replace), final: false, hole: 1, seen: [card])
     guard case .replace = AI.choose(held, level: .hard) else {

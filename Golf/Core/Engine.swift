@@ -34,7 +34,7 @@ enum Move: Codable, Sendable, Equatable {
   case pass
 }
 
-struct Observation: Codable, Sendable, Equatable {
+struct AIObservation: Codable, Sendable, Equatable {
   var grids: [[Card?]]
   var totals: [Int]
   var current: Int
@@ -140,11 +140,11 @@ struct Game: Codable, Sendable, Equatable {
     current = (hole - 1) % players.count
   }
 
-  func observation() -> Observation {
+  func observation() -> AIObservation {
     let grids = players.map { $0.grid.map { $0.up ? $0.card : nil } }
     let publicIDs = seen.union(discard.map(\.id)).union(
       players.flatMap { $0.grid.filter(\.up).map { $0.card.id } })
-    return Observation(
+    return AIObservation(
       grids: grids, totals: players.map(\.total), current: current, discard: discard, held: held,
       legal: legal, final: final, hole: hole, seen: publicIDs.sorted().map(Card.init(id:)))
   }
