@@ -213,33 +213,83 @@ struct SettingsView: View {
 }
 
 struct Rules: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
-    List {
-      Section("Nine holes") {
-        Text(
-          "Lowest total wins. Ties share first place. Each hole starts with two shuffled decks and nine hidden cards each. No peeking."
-        )
+    ScrollView {
+      VStack(alignment: .leading, spacing: 18) {
+        Text("Lowest total after 9 holes wins.")
+          .font(.system(.title2, design: .serif).bold())
+        Text("Start with 9 cards face down. No peeking.")
+
+        Divider()
+        illustratedRule("Your turn", image: "RulesDraw") {
+          Text("Draw from either pile. Replace any card with your draw face up.")
+          Text("Drew from stock? You can discard it and flip a hidden card instead. You may skip the flip on your last hidden card.")
+        }
+
+        Divider()
+        VStack(alignment: .leading, spacing: 10) {
+          Text("Scoring").font(.system(.title3, design: .serif).bold())
+          Text("**K** = 0   **A** = 1   **J / Q** = 10")
+          Text("2–10 score face value.")
+          Text("Same rank, any suit. Use each card once for the lowest score.")
+          match([1, 4], rank: "7", label: "2 or 3 together vertically", points: "0")
+          match([0, 1, 3, 4], rank: "6", label: "4 in a 2 × 2 square", points: "−10")
+        }
+
+        Divider()
+        illustratedRule("Last turn", image: "RulesFlag") {
+          Text("When all 9 are up for one player, everyone else takes one final turn, then flips all hidden cards.")
+        }
       }
-      Section("Your turn") {
-        Text(
-          "Take the top discard or draw from stock. Swap it for any card in your grid. Your new card lands face up and the old one goes on the discard pile."
-        )
-        Text(
-          "You can instead discard a stock draw and flip a hidden card. With just one hidden card left you may pass after discarding, leaving it hidden."
-        )
-      }
-      Section("Scoring") {
-        Text(
-          "Kings score zero, aces one, jacks and queens ten. Number cards score their face value.")
-        Text(
-          "Two or three adjacent cards of the same rank in a column score zero together. Four matching ranks in a 2 × 2 square score −10 together. Suits don’t matter. The lowest total wins when matches overlap, with each card counted once."
-        )
-      }
-      Section("Final turn") {
-        Text(
-          "When someone reveals all nine, everyone else gets one last draw in order. After your move, all your remaining cards turn face up. Scores carry over to the next hole."
-        )
-      }
-    }.navigationTitle("Rules")
+      .foregroundStyle(Color.pine)
+      .frame(maxWidth: 520, alignment: .leading)
+      .padding(22)
+      .frame(maxWidth: .infinity)
+    }
+    .background(Color.ivory)
+    .navigationTitle("Rules")
+    .navigationBarTitleDisplayMode(.inline)
+  }
+
+  private func illustratedRule<Content: View>(
+    _ title: String, image: String, @ViewBuilder content: () -> Content
+  ) -> some View {
+    let layout = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading))
+      : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+    return layout {
+      Image(image).resizable().scaledToFit().frame(width: 86).accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 7) {
+        Text(title).font(.system(.title3, design: .serif).bold())
+        content()
+      }.fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  private func match(_ slots: Set<Int>, rank: String, label: String, points: String) -> some View {
+    HStack(spacing: 12) {
+      Grid(horizontalSpacing: 3, verticalSpacing: 3) {
+        ForEach(0..<3, id: \.self) { row in
+          GridRow {
+            ForEach(0..<3, id: \.self) { column in
+              let matched = slots.contains(row * 3 + column)
+              Text(matched ? rank : "")
+                .font(.system(size: 13, weight: .bold, design: .serif))
+                .foregroundStyle(Color.ivory)
+                .frame(width: 16, height: 19)
+                .background(matched ? Color.pine : Color.sage.opacity(0.5),
+                            in: RoundedRectangle(cornerRadius: 3))
+            }
+          }
+        }
+      }.accessibilityHidden(true)
+      Text(label).fixedSize(horizontal: false, vertical: true)
+      Spacer(minLength: 0)
+      Text(points).bold().monospacedDigit()
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(label) scores \(points) points")
   }
 }
