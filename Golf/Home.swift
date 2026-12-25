@@ -96,7 +96,10 @@ struct Home: View {
         }.frame(height: max(300, geo.size.height * 0.51))
         VStack(spacing: 18) {
           if let game {
-            Button("Continue  ·  Hole \(game.hole) of 9") { page = .table }.buttonStyle(Primary())
+            let label =
+              game.finished && game.hole == 9
+              ? "View results" : "Continue  ·  Hole \(game.hole) of 9"
+            Button(label) { page = .table }.buttonStyle(Primary())
               .accessibilityIdentifier("continueGame")
             Button("New game") { page = .setup }.font(.headline)
           } else {
@@ -214,7 +217,7 @@ struct SettingsView: View {
             .monospacedDigit()
         }
       }
-    }.navigationTitle("Settings")
+    }.scrollContentBackground(.hidden).background(Color.ivory).navigationTitle("Settings")
   }
 }
 

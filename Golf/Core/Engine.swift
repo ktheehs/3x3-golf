@@ -130,6 +130,7 @@ struct Game: Codable, Sendable, Equatable {
     seen.removeAll()
     held = nil
     heldFromStock = false
+    needsFlip = false
     discard = []
     var deck = (0..<104).map(Card.init(id:)).shuffled()
     for i in players.indices {
