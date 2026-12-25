@@ -135,7 +135,9 @@ struct Setup: View {
   @State private var level = Difficulty.medium
   @State private var levels = Array(repeating: Difficulty.medium, count: 8)
   @State private var names = [
-    "Hazel", "Theo", "Mina", "Felix", "Rosa", "Ari", "Miles", "Lily", "Sofia", "Sam",
+    "Jimbob Jr", "Gorfy Jr", "Bobra Jr", "Bobandy", "Bobra", "Jimrick", "Bobbi Jr",
+    "Ol' Reggie", "Galfy Jr", "Biggs Jr", "Wedge", "Reggie", "Billard Jr", "Bobbins",
+    "Barb Jr", "Gerfy Jr", "Guggins", "Marv",
   ].shuffled()
   @State private var confirm = false
   var body: some View {
