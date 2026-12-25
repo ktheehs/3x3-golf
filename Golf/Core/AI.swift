@@ -120,9 +120,8 @@ enum AI {
       level == .hard
       ? sampledGridValue(changed, remaining: remaining) : estimateGrid(changed, average: average)
     if let old = grid[index] {
-      if old.rank == card.rank { return base + 5 }
       next += 0.65
-      if level == .hard && !view.final {
+      if level == .hard && !view.final && view.grids.count > 1 {
         let rival = view.grids[(view.current + 1) % view.grids.count]
         let before = estimateGrid(rival, average: average)
         var gain = 0.0

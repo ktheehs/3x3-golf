@@ -6,6 +6,8 @@ struct Results: View {
   let home: () -> Void
   let scores: () -> Void
   let next: () -> Void
+  @AppStorage("contrast") private var contrast = false
+  @AppStorage("alternate") private var alternate = false
   @State private var index = 0
   private var last: Bool { game.hole == 9 }
   private var winners: String {
@@ -33,7 +35,9 @@ struct Results: View {
           let rounds = game.players[0].scores
           Text("Your best hole  \(rounds.min() ?? 0)     ·     Highest  \(rounds.max() ?? 0)")
           Text("\(record.pairs) column matches   ·   \(record.squares) squares")
-          if records.dropFirst().allSatisfy({ $0.players[0].total > game.players[0].total }) {
+          if records.count > 1
+            && records.dropFirst().allSatisfy({ $0.players[0].total > game.players[0].total })
+          {
             Text("Personal best").bold().foregroundStyle(Color.fairway)
           }
         }
@@ -66,7 +70,7 @@ struct Results: View {
         Text("\(player.name)  ·  \(result.score) points").font(.title2)
         Board(
           grid: player.grid, highlighted: Set((result.pairs + result.squares).joined()),
-          compact: true
+          contrast: contrast, alternate: alternate, compact: true
         )
         .frame(maxWidth: 310)
         LabeledContent("Unmatched cards", value: "\(result.score + result.squares.count * 10)")
@@ -88,10 +92,12 @@ struct Scorecard: View {
           ForEach(1...9, id: \.self) { Text("\($0)").frame(height: 38) }
           Text("Total").bold().frame(height: 38)
         }.frame(width: 54)
-        column(players[0]).background(Color.sage.opacity(0.45))
-        ScrollView(.horizontal) {
-          HStack(spacing: 0) {
-            ForEach(1..<players.count, id: \.self) { column(players[$0]) }
+        if !players.isEmpty {
+          column(players[0]).background(Color.sage.opacity(0.45))
+          ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+              ForEach(1..<players.count, id: \.self) { column(players[$0]) }
+            }
           }
         }
       }.monospacedDigit().background(Color.white.opacity(0.65)).clipShape(
@@ -111,7 +117,7 @@ struct Scorecard: View {
       ForEach(0..<9, id: \.self) { i in
         if i < player.scores.count {
           let score = player.scores[i]
-          let best = players.map { $0.scores[i] }.min()
+          let best = players.compactMap { i < $0.scores.count ? $0.scores[i] : nil }.min()
           Text("\(score)").frame(width: 64, height: 38)
             .background(score == best ? Color.gold.opacity(0.5) : .clear, in: Capsule())
         } else {
@@ -156,7 +162,8 @@ struct Records: View {
             }
           }
         }
-      }.navigationTitle(stats ? "Statistics" : "History")
+      }.scrollContentBackground(.hidden).background(Color.ivory)
+        .navigationTitle(stats ? "Statistics" : "History")
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back", action: back) } }
     }
   }

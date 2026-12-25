@@ -263,7 +263,8 @@ struct Table: View {
       }
       Board(
         grid: human.grid, highlighted: marked, contrast: contrast, alternate: alternate,
-        cardAspectRatio: cardAspectRatio, dragID: isHumanTurn ? game.held?.id : nil
+        cardAspectRatio: cardAspectRatio, dragID: isHumanTurn ? game.held?.id : nil,
+        interactive: isHumanTurn
       ) { index in
         guard isHumanTurn else { return }
         withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.78)) {
@@ -280,8 +281,6 @@ struct Table: View {
       if game.legal.contains(.replace(index)) { play(.replace(index)) }
     } else if game.legal.contains(.flip(index)) {
       play(.flip(index))
-    } else if game.legal.contains(.reject) {
-      play(.reject)
     }
   }
 
@@ -347,7 +346,7 @@ struct Table: View {
       if game.finished {
         HStack(spacing: 6) {
           Image(systemName: "flag.fill")
-          Text("Hole complete · tap Scores for the card")
+          Text("Hole complete · revealing results…")
         }
         .font(.headline).foregroundStyle(Color.gold)
         .frame(maxWidth: .infinity).padding(.vertical, 8)
@@ -425,6 +424,7 @@ struct Board: View {
   var compact: Bool = false
   var cardAspectRatio: CGFloat? = nil
   var dragID: Int? = nil
+  var interactive: Bool = true
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var onTap: ((Int) -> Void)? = nil
 
@@ -473,11 +473,11 @@ struct Board: View {
         .animation(
           reduceMotion ? nil : .easeOut(duration: 0.22).delay(Double(index) * 0.045), value: dealt
         )
-        .disabled(onTap == nil)
+        .disabled(onTap == nil || !interactive)
         .accessibilityLabel(
           cardDescription(slot, index: index, matched: highlighted.contains(index))
         )
-        .accessibilityHint(onTap == nil ? "" : "Tap to play this card.")
+        .accessibilityHint(onTap == nil || !interactive ? "" : "Tap to play this card.")
       }
     }
     .onAppear { dealt = true }
@@ -564,9 +564,7 @@ private struct PlayingCard: View {
   }
 
   private func cardColor(_ suit: String) -> Color {
-    let red =
-      suit == "♥" || suit == "♦" || suit.lowercased().contains("heart")
-      || suit.lowercased().contains("diamond")
+    let red = suit == "♥" || suit == "♦"
     if contrast { return red ? Color(rgb: 0x970021) : .black }
     return red ? Color.berry : Color.pine
   }

@@ -40,7 +40,7 @@ struct Clubhouse: View {
   @AppStorage("sounds") private var sounds = true
   @AppStorage("haptics") private var haptics = true
   @AppStorage("speed") private var speed = 0.55
-  @State private var audio: AVAudioPlayer?
+  @State private var audioPlayers: [String: AVAudioPlayer] = [:]
   @State private var archive = Archive()
   @State private var save: Save?
   @State private var loaded = false
@@ -189,30 +189,46 @@ struct Clubhouse: View {
     withAnimation(reduce ? nil : .easeInOut(duration: 0.25)) { archive.play(move) }
     persist()
     guard let after = archive.game else { return }
-    let old = before.players[0].breakdown
-    let new = after.players[0].breakdown
     if after.finished {
       revealing = true
       sound(after.hole == 9 && archive.records.first?.won == true ? "win" : "finish")
-    } else if new.squares.count > old.squares.count {
-      sound("square")
-    } else if new.pairs.count > old.pairs.count {
-      sound("pair")
+    } else if before.current == 0 {
+      let old = before.players[0].breakdown
+      let new = after.players[0].breakdown
+      if new.squares.count > old.squares.count {
+        sound("square")
+      } else if new.pairs.count > old.pairs.count {
+        sound("pair")
+      } else {
+        sound(after.held == nil ? "place" : "draw")
+      }
+      if haptics {
+        if new.pairs.count > old.pairs.count || new.squares.count > old.squares.count {
+          UINotificationFeedbackGenerator().notificationOccurred(.success)
+        } else {
+          UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+      }
     } else {
       sound(after.held == nil ? "place" : "draw")
-    }
-    if before.current == 0 && haptics {
-      if new.pairs.count > old.pairs.count || new.squares.count > old.squares.count {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-      } else {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-      }
     }
   }
 
   private func sound(_ name: String) {
-    guard sounds, let url = Bundle.main.url(forResource: name, withExtension: "wav") else { return }
-    audio = try? AVAudioPlayer(contentsOf: url)
-    audio?.play()
+    guard sounds else { return }
+    let player: AVAudioPlayer
+    if let cached = audioPlayers[name] {
+      player = cached
+    } else {
+      guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
+        let created = try? AVAudioPlayer(contentsOf: url)
+      else { return }
+      try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
+      created.prepareToPlay()
+      audioPlayers[name] = created
+      player = created
+    }
+    player.currentTime = 0
+    player.play()
   }
 }
