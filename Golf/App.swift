@@ -9,6 +9,7 @@ import UIKit
 }
 
 @main struct GolfApp: App {
+  @AppStorage("appearance") private var appearance = Appearance.system
   private let store = Result {
     let name = ProcessInfo.processInfo.arguments.contains("-GolfUITest") ? "UITests" : "Golf"
     return try ModelContainer(for: Save.self, configurations: ModelConfiguration(name))
@@ -17,12 +18,29 @@ import UIKit
     WindowGroup {
       switch store {
       case .success(let container):
-        Clubhouse().preferredColorScheme(.light).tint(Color.pine).modelContainer(container)
+        Clubhouse()
+          .preferredColorScheme(appearance.colorScheme)
+          .tint(Color.accent)
+          .modelContainer(container)
       case .failure(let error):
         ContentUnavailableView(
           "Couldn’t open saved games", systemImage: "externaldrive.badge.exclamationmark",
           description: Text(error.localizedDescription))
+          .preferredColorScheme(appearance.colorScheme)
       }
+    }
+  }
+}
+
+enum Appearance: String, CaseIterable, Identifiable {
+  case system, light, dark
+  var id: String { rawValue }
+  var label: String { rawValue.capitalized }
+  var colorScheme: ColorScheme? {
+    switch self {
+    case .system: nil
+    case .light: .light
+    case .dark: .dark
     }
   }
 }
@@ -37,6 +55,7 @@ struct Clubhouse: View {
   @Environment(\.modelContext) private var context
   @Environment(\.scenePhase) private var phase
   @Environment(\.accessibilityReduceMotion) private var reduce
+  @AppStorage("appearance") private var appearance = Appearance.system
   @AppStorage("sounds") private var sounds = true
   @AppStorage("haptics") private var haptics = true
   @AppStorage("speed") private var speed = 0.55
@@ -52,7 +71,7 @@ struct Clubhouse: View {
 
   var body: some View {
     ZStack {
-      Color.ivory.ignoresSafeArea()
+      Color.canvas.ignoresSafeArea()
       switch page {
       case .home:
         Home(game: archive.game, page: $page, panel: $panel)
@@ -103,22 +122,30 @@ struct Clubhouse: View {
             })
           case .pause:
             List {
-              Button("Resume") { panel = nil }
-              NavigationLink("Rules") { Rules() }
-              NavigationLink("Settings") {
-                SettingsView(reset: {
-                  archive.records = []
-                  persist()
-                })
+              Section {
+                Button("Resume") { panel = nil }
+                NavigationLink("Rules") { Rules() }
+                NavigationLink("Settings") {
+                  SettingsView(reset: {
+                    archive.records = []
+                    persist()
+                  })
+                }
+                Button("Save and return home") {
+                  panel = nil
+                  home()
+                }
               }
-              Button("Save and return home") {
-                panel = nil
-                home()
-              }
-            }.navigationTitle("Game paused")
+              .listRowBackground(Color.groupedSurface)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Color.canvas)
+            .navigationTitle("Game paused")
           }
         }.toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { panel = nil } } }
-      }.tint(.pine)
+      }
+      .tint(Color.accent)
+      .preferredColorScheme(appearance.colorScheme)
     }
     .alert(
       "Save unavailable",

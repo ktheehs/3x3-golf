@@ -50,7 +50,7 @@ struct Table: View {
     GeometryReader { proxy in
       let division = previewDivision ?? activeDivision(in: proxy)
       table(size: proxy.size, division: division)
-        .background(Color.fairway.ignoresSafeArea())
+        .background(Color.tableFelt.ignoresSafeArea())
         .animation(
           reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82), value: game.held?.id
         )
@@ -69,10 +69,13 @@ struct Table: View {
           )
           .frame(maxWidth: 320)
           Button("Done") { inspecting = nil }
-        }.padding()
+        }
+        .padding()
+        .foregroundStyle(Color.ink)
+        .tint(Color.accent)
+        .presentationBackground(Color.canvas)
       }
     }
-    .preferredColorScheme(.light)
   }
 
   private func activeDivision(in proxy: GeometryProxy) -> CGRect? {
@@ -142,9 +145,9 @@ struct Table: View {
       Button(action: menu) {
         Image(systemName: "line.3.horizontal")
           .font(.title3.weight(.semibold))
-          .foregroundStyle(Color.ivory)
+          .foregroundStyle(Color.tableText)
           .frame(minWidth: 50, minHeight: 50)
-          .background(Color.ivory.opacity(0.14), in: Circle())
+          .background(Color.tableText.opacity(0.14), in: Circle())
       }
       .accessibilityLabel("Menu")
 
@@ -155,10 +158,10 @@ struct Table: View {
           Text("3×3 GOLF")
             .font(.system(.footnote, design: .rounded).bold())
             .tracking(1.2)
-            .foregroundStyle(Color.sage)
+            .foregroundStyle(Color.tableMuted)
           Text("Hole \(game.hole) of 9")
             .font(.system(.title, design: .serif).weight(.semibold))
-            .foregroundStyle(Color.ivory)
+            .foregroundStyle(Color.tableText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
@@ -169,11 +172,11 @@ struct Table: View {
           Text("\(human.total)").font(.system(.title2, design: .serif).bold())
             .monospacedDigit()
         }
-        .foregroundStyle(Color.ivory)
+        .foregroundStyle(Color.tableText)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .frame(minWidth: 60, minHeight: 50)
-        .background(Color.ivory.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.tableText.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
       }
       .accessibilityLabel("Scores. Your total is \(human.total)")
     }
@@ -195,11 +198,11 @@ struct Table: View {
         .font(.system(.title3, design: .serif).bold())
         .fixedSize(horizontal: false, vertical: true)
     }
-    .foregroundStyle(Color.pine)
+    .foregroundStyle(Color.onTableGold)
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, 9)
     .padding(.vertical, 6)
-    .background(Color.gold, in: RoundedRectangle(cornerRadius: 12))
+    .background(Color.tableGold, in: RoundedRectangle(cornerRadius: 12))
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isHeader)
   }
@@ -215,7 +218,7 @@ struct Table: View {
       Text("THE FIELD")
         .font(.system(.footnote, design: .rounded).bold())
         .tracking(1)
-        .foregroundStyle(Color.sage)
+        .foregroundStyle(Color.tableMuted)
         .accessibilityAddTraits(.isHeader)
 
       LazyVGrid(
@@ -247,7 +250,7 @@ struct Table: View {
           Text(String(player.total)).monospacedDigit().fixedSize()
         }
         .font(.system(size: 14 * opponentScale, design: .rounded))
-        .foregroundStyle(lastDraw ? Color.pine : (active ? Color.gold : Color.ivory))
+        .foregroundStyle(lastDraw ? Color.onTableGold : (active ? Color.tableGold : Color.tableText))
         .padding(.horizontal, 5)
 
         Grid(horizontalSpacing: 1.5 * opponentScale, verticalSpacing: 2 * opponentScale) {
@@ -259,13 +262,13 @@ struct Table: View {
                   .font(
                     .system(size: (active ? 15 : 12) * opponentScale, weight: .bold, design: .serif)
                   )
-                  .foregroundStyle(slot.up ? Color.pine : Color.sage)
+                  .foregroundStyle(slot.up ? Color.cardBlack : Color.tableMuted)
                   .frame(
                     width: (active ? 21 : 18) * opponentScale,
                     height: (active ? 18 : 15) * opponentScale
                   )
                   .background(
-                    slot.up ? Color.ivory : Color.pine, in: RoundedRectangle(cornerRadius: 3)
+                    slot.up ? Color.cardFace : Color.cardBack, in: RoundedRectangle(cornerRadius: 3)
                   )
                   .contentTransition(.numericText())
               }
@@ -277,12 +280,12 @@ struct Table: View {
       .padding(.vertical, 4)
       .frame(maxWidth: .infinity)
       .background(
-        lastDraw ? Color.gold : (active ? Color.pine : Color.ivory.opacity(0.13)),
+        lastDraw ? Color.tableGold : (active ? Color.tableActiveTile : Color.tableText.opacity(0.13)),
         in: outline
       )
       .overlay {
         outline.strokeBorder(
-          active ? Color.gold : Color.ivory.opacity(0.18),
+          active ? Color.tableGold : Color.tableText.opacity(0.18),
           lineWidth: active ? 2 : 1)
       }
       .contentShape(Rectangle())
@@ -298,7 +301,7 @@ struct Table: View {
       HStack {
         VStack(alignment: .leading, spacing: 2) {
           Text(human.name).font(.system(.subheadline, design: .rounded).bold()).foregroundStyle(
-            Color.sage)
+            Color.tableMuted)
           Text(
             isHumanTurn
               ? (canPass
@@ -307,11 +310,11 @@ struct Table: View {
                   ? "Flip a hidden card" : (game.held == nil ? "Draw a card" : "Choose a card")))
               : (game.finished ? "Hole complete" : "\(game.players[game.current].name) is playing")
           )
-          .font(.system(.title3, design: .serif).weight(.semibold)).foregroundStyle(Color.ivory)
+          .font(.system(.title3, design: .serif).weight(.semibold)).foregroundStyle(Color.tableText)
         }
         Spacer()
         if !human.breakdown.squares.isEmpty {
-          Text("−10 Square").font(.subheadline.bold()).foregroundStyle(Color.gold)
+          Text("−10 Square").font(.subheadline.bold()).foregroundStyle(Color.tableGold)
         }
       }
       Board(
@@ -352,11 +355,11 @@ struct Table: View {
               .accessibilityIdentifier("heldCard")
             Text("Tap or drag to replace").font(.subheadline)
           }
-          .foregroundStyle(Color.ivory)
+          .foregroundStyle(Color.tableText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(9)
-        .background(Color.ivory.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.tableText.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
         if isHumanTurn && game.legal.contains(.reject) {
           Button {
             play(.reject)
@@ -369,9 +372,9 @@ struct Table: View {
               systemImage: "arrow.uturn.backward"
             )
             .font(.headline)
-            .foregroundStyle(Color.ivory)
+            .foregroundStyle(Color.tableText)
             .frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 8)
-            .background(Color.gold.opacity(0.18), in: RoundedRectangle(cornerRadius: 10))
+            .background(Color.tableGold.opacity(0.18), in: RoundedRectangle(cornerRadius: 10))
           }
           .buttonStyle(.plain)
           .accessibilityHint(
@@ -386,7 +389,7 @@ struct Table: View {
             : "Select any face-down card to reveal it."
         )
         .font(.body)
-        .foregroundStyle(Color.ivory)
+        .foregroundStyle(Color.tableText)
         .multilineTextAlignment(.center)
       } else {
         ViewThatFits(in: .horizontal) {
@@ -402,7 +405,7 @@ struct Table: View {
           Image(systemName: "flag.fill")
           Text("Hole complete · revealing results…")
         }
-        .font(.headline).foregroundStyle(Color.gold)
+        .font(.headline).foregroundStyle(Color.tableGold)
         .frame(maxWidth: .infinity).padding(.vertical, 8)
       }
     }
@@ -414,14 +417,14 @@ struct Table: View {
     } label: {
       Label("Pass this turn", systemImage: "forward.end.fill")
         .font(.headline)
-        .foregroundStyle(Color.ivory)
+        .foregroundStyle(Color.tableText)
         .frame(maxWidth: .infinity, minHeight: 48)
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
-        .background(Color.berry, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.tableBerry, in: RoundedRectangle(cornerRadius: 12))
         .overlay {
           RoundedRectangle(cornerRadius: 12)
-            .strokeBorder(Color.ivory.opacity(contrast ? 1 : 0.72), lineWidth: 1.5)
+            .strokeBorder(Color.tableText.opacity(contrast ? 1 : 0.72), lineWidth: 1.5)
         }
         .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
         .contentShape(RoundedRectangle(cornerRadius: 12))
@@ -458,16 +461,20 @@ struct Table: View {
             .multilineTextAlignment(.center)
         }
       }
-      .foregroundStyle(lastDraw ? Color.pine : (enabled ? Color.ivory : Color.ivory.opacity(0.72)))
+      .foregroundStyle(
+        lastDraw ? Color.onTableGold : (enabled ? Color.tableText : Color.tableText.opacity(0.72))
+      )
       .padding(8)
       .frame(maxWidth: .infinity)
       .background(
-        lastDraw ? Color.gold : (enabled ? Color.ivory.opacity(0.1) : Color.ivory.opacity(0.045)),
+        lastDraw
+          ? Color.tableGold
+          : (enabled ? Color.tableText.opacity(0.1) : Color.tableText.opacity(0.045)),
         in: RoundedRectangle(cornerRadius: 12)
       )
       .overlay(
         RoundedRectangle(cornerRadius: 12).stroke(
-          enabled ? Color.gold.opacity(0.42) : Color.ivory.opacity(0.08), lineWidth: 1))
+          enabled ? Color.tableGold.opacity(0.42) : Color.tableText.opacity(0.08), lineWidth: 1))
     }
     .buttonStyle(.plain).disabled(!enabled)
     .accessibilityLabel(
@@ -493,7 +500,7 @@ struct Table: View {
       Image(systemName: symbol)
         .font(.title3)
         .frame(width: 46, height: 58)
-        .background(Color.ivory.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
+        .background(Color.tableText.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
     }
   }
 
@@ -541,11 +548,11 @@ struct Board: View {
           .overlay {
             RoundedRectangle(cornerRadius: 10)
               .stroke(
-                highlighted.contains(index) ? Color.gold : Color.clear,
+                highlighted.contains(index) ? Color.tableGold : Color.clear,
                 lineWidth: highlighted.contains(index) ? 3 : 2)
           }
           .shadow(
-            color: highlighted.contains(index) ? Color.gold.opacity(0.2) : .black.opacity(0.12),
+            color: highlighted.contains(index) ? Color.tableGold.opacity(0.2) : .black.opacity(0.12),
             radius: 4, y: 2)
         }
         .buttonStyle(CardPressStyle())
@@ -576,8 +583,8 @@ struct Board: View {
     }
     .onAppear { dealt = true }
     .padding(10)
-    .background(Color.pine.opacity(0.48), in: RoundedRectangle(cornerRadius: 16))
-    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.gold.opacity(0.25), lineWidth: 1))
+    .background(Color.boardWell, in: RoundedRectangle(cornerRadius: 16))
+    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.tableGold.opacity(0.25), lineWidth: 1))
   }
 
   private func cardDescription(_ slot: Slot, index: Int, matched: Bool) -> String {
@@ -627,14 +634,14 @@ private struct PlayingCard: View {
       } else {
         ZStack {
           RoundedRectangle(cornerRadius: compact ? 4 : 7)
-            .stroke(Color.gold.opacity(contrast ? 0.9 : 0.62), lineWidth: 1)
+            .stroke(Color.tableGold.opacity(contrast ? 0.9 : 0.62), lineWidth: 1)
             .padding(side * 0.07)
 
           Grid(horizontalSpacing: side * 0.13, verticalSpacing: side * 0.13) {
             ForEach(0..<3, id: \.self) { row in
               GridRow {
                 ForEach(0..<3, id: \.self) { column in
-                  Circle().fill(Color.sage.opacity(contrast ? 0.95 : 0.8))
+                  Circle().fill(Color.tableMuted.opacity(contrast ? 0.95 : 0.8))
                     .frame(width: side * 0.055, height: side * 0.055)
                     .opacity(row == 1 && column == 1 ? 0 : 1)
                 }
@@ -643,24 +650,24 @@ private struct PlayingCard: View {
           }
           Text(alternate ? "✦" : "G")
             .font(.system(size: side * 0.29, weight: .bold, design: .serif))
-            .foregroundStyle(Color.gold)
+            .foregroundStyle(Color.tableGold)
             .padding(side * 0.025)
-            .background(Color.pine, in: Circle())
+            .background(Color.cardBack, in: Circle())
         }
       }
     }
-    .background(faceUp ? Color.ivory : Color.pine, in: outline)
+    .background(faceUp ? Color.cardFace : Color.cardBack, in: outline)
     .overlay {
       outline.strokeBorder(
-        faceUp ? Color.sand.opacity(0.8) : Color.gold.opacity(0.68), lineWidth: 1)
+        faceUp ? Color.cardBorder : Color.tableGold.opacity(0.68), lineWidth: 1)
     }
     .accessibilityHidden(true)
   }
 
   private func cardColor(_ suit: String) -> Color {
     let red = suit == "♥" || suit == "♦"
-    if contrast { return red ? Color(rgb: 0x970021) : .black }
-    return red ? Color.berry : Color.pine
+    if contrast { return red ? Color.cardRedContrast : .black }
+    return red ? Color.cardRed : Color.cardBlack
   }
 }
 
@@ -769,6 +776,9 @@ private struct Tilt: ViewModifier {
   }
 
   #Preview("Compact", traits: .fixedLayout(width: 375, height: 700)) { TablePreview() }
+  #Preview("Compact · Dark", traits: .fixedLayout(width: 375, height: 700)) {
+    TablePreview().preferredColorScheme(.dark)
+  }
   #Preview("Compact · AI turn", traits: .fixedLayout(width: 320, height: 600)) {
     TablePreview(activeOpponent: 8)
   }
@@ -778,8 +788,14 @@ private struct Tilt: ViewModifier {
   #Preview("Pass this turn", traits: .fixedLayout(width: 375, height: 700)) {
     TablePreview(canPass: true)
   }
+  #Preview("Pass this turn · Dark", traits: .fixedLayout(width: 375, height: 700)) {
+    TablePreview(canPass: true).preferredColorScheme(.dark)
+  }
   #Preview("Your last draw", traits: .fixedLayout(width: 375, height: 700)) {
     TablePreview(finalDraw: true)
+  }
+  #Preview("Your last draw · Dark", traits: .fixedLayout(width: 375, height: 700)) {
+    TablePreview(finalDraw: true).preferredColorScheme(.dark)
   }
   #Preview("Opponent’s last draw", traits: .fixedLayout(width: 800, height: 740)) {
     TablePreview(activeOpponent: 3, finalDraw: true)
