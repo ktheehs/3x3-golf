@@ -11,9 +11,24 @@ struct Table: View {
   @AppStorage("contrast") private var contrast = false
   @AppStorage("alternate") private var alternate = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.dynamicTypeSize) private var typeSize
   @ScaledMetric(relativeTo: .footnote) private var opponentScale: CGFloat = 1
   @State private var inspecting: Int?
+  @State private var headerHeight: CGFloat = 50
+  @State private var fieldHeight: CGFloat = 105
+  @State private var controlsHeight: CGFloat = 74
+  private let previewDivision: CGRect?
+
+  init(
+    game: Game, play: @escaping (Move) -> Void, menu: @escaping () -> Void,
+    scores: @escaping () -> Void, previewDivision: CGRect? = nil
+  ) {
+    self.game = game
+    self.play = play
+    self.menu = menu
+    self.scores = scores
+    self.previewDivision = previewDivision
+  }
+
   private var mustFlip: Bool {
     game.legal.contains {
       if case .flip = $0 { return true }
@@ -31,18 +46,13 @@ struct Table: View {
 
   var body: some View {
     GeometryReader { proxy in
-      Group {
-        if let division = activeDivision(in: proxy) {
-          foldedTable(size: proxy.size, division: division)
-        } else {
-          flatTable(size: proxy.size)
-        }
-      }
-      .background(Color.fairway.ignoresSafeArea())
-      .animation(
-        reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82), value: game.held?.id
-      )
-      .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: game.current)
+      let division = previewDivision ?? activeDivision(in: proxy)
+      table(size: proxy.size, division: division)
+        .background(Color.fairway.ignoresSafeArea())
+        .animation(
+          reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82), value: game.held?.id
+        )
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: game.current)
     }
     .sheet(isPresented: Binding(get: { inspecting != nil }, set: { if !$0 { inspecting = nil } })) {
       if let i = inspecting {
@@ -65,7 +75,7 @@ struct Table: View {
 
   private func activeDivision(in proxy: GeometryProxy) -> CGRect? {
     if #available(iOS 27.1, *) {
-      return proxy.reservedRegions(kind: .division)
+      return proxy.reservedRegions(kind: .division, layoutDirectionBehavior: .fixed)
         .map(\.frame)
         .first { division in
           // A division along an outer edge has no usable pane on its other side.
@@ -78,136 +88,51 @@ struct Table: View {
     return nil
   }
 
-  @ViewBuilder
-  private func flatTable(size: CGSize) -> some View {
-    let narrow = size.width < 600
-    let inset: CGFloat = narrow ? 14 : 28
-    let width = size.width - inset * 2
-    if typeSize >= .xxLarge || size.height < 440 {
-      ScrollView {
-        VStack(spacing: 12) {
-          tableHeading(width: width, narrow: narrow)
-          playArea(width: width, height: size.height, narrow: narrow)
-            .padding(.horizontal, inset)
-            .padding(.bottom, 16)
-        }
+  private func table(size: CGSize, division: CGRect?) -> some View {
+    let layout = TablePaneLayout(
+      size: size, division: division, headerHeight: headerHeight, fieldHeight: fieldHeight,
+      controlsHeight: controlsHeight)
+    let compactCards = layout.cardAspectRatio >= 0.96
+    let boardWidth = min(
+      layout.board.width,
+      compactCards ? max(278, (layout.board.height - 54) * layout.cardAspectRatio) : 540,
+      compactCards ? 430 : 540
+    )
+    let controlsAlignment: Alignment = division == nil ? .center : .bottomTrailing
+
+    // Always mount the same four panes. Frame and position changes move the
+    // live views, preserving the board's local state and the held-card view.
+    return ZStack(alignment: .topLeading) {
+      pane(in: layout.header, alignment: .topLeading) {
+        header.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
       }
-    } else {
-      VStack(spacing: 0) {
-        tableHeading(width: width, narrow: narrow)
-        GeometryReader { viewport in
-          ScrollView {
-            playArea(width: width, height: viewport.size.height, narrow: narrow)
-              .padding(.horizontal, inset)
-              .padding(.vertical, 12)
-              .frame(maxWidth: .infinity, minHeight: viewport.size.height)
-          }
-          .scrollBounceBehavior(.basedOnSize)
-        }
+      pane(in: layout.field, alignment: .top) {
+        opponentField(width: layout.field.width, narrow: size.width < 600 || division != nil)
+          .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fieldHeight = $0 }
       }
-    }
-  }
-
-  @ViewBuilder
-  fileprivate func foldedTable(size: CGSize, division: CGRect) -> some View {
-    let inset: CGFloat = 14
-    if division.height > division.width {
-      let controlsWidth = size.width - division.maxX
-      HStack(spacing: 0) {
-        ScrollView {
-          VStack(spacing: 16) {
-            header
-            humanBoard(maxWidth: 430, cardAspectRatio: 0.96)
-          }
-          .padding(inset)
-          .frame(minHeight: size.height, alignment: .top)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(width: division.minX)
-
-        Color.clear.frame(width: division.width).accessibilityHidden(true)
-
-        ScrollView {
-          VStack(spacing: 16) {
-            opponentField(width: max(1, controlsWidth - inset * 2), narrow: true)
-            Spacer(minLength: 0)
-            actionPanel.frame(maxWidth: 360)
-              .frame(maxWidth: .infinity, alignment: .trailing)
-          }
-          .padding(inset)
-          .frame(minHeight: size.height)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(width: controlsWidth)
-      }
-    } else {
-      let width = max(1, size.width - inset * 2)
-      let topHeight = division.minY
-      let bottomHeight = size.height - division.maxY
-      let boardWidth = min(width * 0.58, 430)
-      VStack(spacing: 0) {
-        ScrollView {
-          tableHeading(width: width, narrow: size.width < 600)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(height: topHeight)
-
-        Color.clear.frame(height: division.height).accessibilityHidden(true)
-
-        HStack(spacing: 12) {
-          ScrollView {
-            humanBoard(maxWidth: boardWidth, cardAspectRatio: 1.06)
-              .padding(.vertical, inset)
-          }
-          .scrollBounceBehavior(.basedOnSize)
+      pane(in: layout.board, alignment: division == nil ? .center : .top) {
+        humanBoard(maxWidth: boardWidth, cardAspectRatio: layout.cardAspectRatio)
           .frame(width: boardWidth)
-
-          ScrollView {
-            actionPanel
-              .frame(maxWidth: 360)
-              .frame(maxWidth: .infinity, alignment: .trailing)
-              .padding(.vertical, inset)
-              .frame(minHeight: bottomHeight, alignment: .bottom)
-          }
-          .scrollBounceBehavior(.basedOnSize)
-        }
-        .padding(.horizontal, inset)
-        .frame(height: bottomHeight)
       }
-    }
-  }
-
-  private func tableHeading(width: CGFloat, narrow: Bool) -> some View {
-    VStack(spacing: 10) {
-      header
-      opponentField(width: width, narrow: narrow)
-    }
-    .frame(width: width)
-    .frame(maxWidth: .infinity)
-    .padding(.top, narrow ? 16 : 28)
-    .padding(.bottom, 8)
-    .overlay(alignment: .bottom) {
-      Rectangle().fill(Color.ivory.opacity(0.12)).frame(height: 1)
-    }
-  }
-
-  @ViewBuilder
-  private func playArea(width: CGFloat, height: CGFloat, narrow: Bool) -> some View {
-    if narrow {
-      let boardWidth = min(width, max(278, (height - 178) * 1.06), 430)
-      VStack(spacing: 12) {
-        humanBoard(maxWidth: boardWidth, cardAspectRatio: 1.06)
-        actionPanel
-      }
-    } else {
-      let boardWidth = min(width * 0.62, max(310, (height - 90) * 0.88), 540)
-      HStack(spacing: 24) {
-        humanBoard(maxWidth: boardWidth, cardAspectRatio: 0.88)
-          .frame(width: boardWidth)
+      pane(in: layout.controls, alignment: controlsAlignment) {
         actionPanel.frame(maxWidth: 360)
+          .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { controlsHeight = $0 }
       }
-      .frame(maxWidth: .infinity)
     }
+    .frame(width: size.width, height: size.height)
+    .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: layout)
+  }
+
+  private func pane<Content: View>(
+    in frame: CGRect, alignment: Alignment, @ViewBuilder content: () -> Content
+  ) -> some View {
+    ScrollView {
+      content()
+        .frame(maxWidth: .infinity, minHeight: frame.height, alignment: alignment)
+    }
+    .scrollBounceBehavior(.basedOnSize)
+    .frame(width: frame.width, height: frame.height)
+    .position(x: frame.midX, y: frame.midY)
   }
 
   private var header: some View {
@@ -744,10 +669,26 @@ private struct Tilt: ViewModifier {
 #if DEBUG
   private struct TablePreview: View {
     @State private var game: Game
-    private let division: CGRect?
+    @State private var pose: PreviewPose
+    private let showsPosePicker: Bool
 
-    init(activeOpponent: Int = 0, finalDraw: Bool = false, division: CGRect? = nil) {
-      self.division = division
+    private enum PreviewPose: String, CaseIterable {
+      case flat = "Flat"
+      case book = "Book"
+      case tabletop = "Tabletop"
+
+      func division(in size: CGSize) -> CGRect? {
+        switch self {
+        case .flat: nil
+        case .book: CGRect(x: size.width / 2 - 12, y: 0, width: 24, height: size.height)
+        case .tabletop: CGRect(x: 0, y: size.height / 2 - 12, width: size.width, height: 24)
+        }
+      }
+    }
+
+    init(activeOpponent: Int = 0, finalDraw: Bool = false, showsPosePicker: Bool = false) {
+      self.showsPosePicker = showsPosePicker
+      _pose = State(initialValue: .flat)
       var preview = Game(
         names: ["You", "Hazel", "Ari", "Mina", "Theo", "Sam", "Felix", "Rose", "Lily"],
         difficulties: Array(repeating: .medium, count: 9))
@@ -773,14 +714,19 @@ private struct Tilt: ViewModifier {
     }
 
     var body: some View {
-      let table = Table(game: game, play: { game.play($0) }, menu: {}, scores: {})
-      if let division {
-        GeometryReader { proxy in
-          table.foldedTable(size: proxy.size, division: division)
+      VStack(spacing: 0) {
+        if showsPosePicker {
+          Picker("Fold pose", selection: $pose) {
+            ForEach(PreviewPose.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+          }
+          .pickerStyle(.segmented)
+          .padding()
         }
-        .background(Color.fairway)
-      } else {
-        table
+        GeometryReader { proxy in
+          Table(
+            game: game, play: { game.play($0) }, menu: {}, scores: {},
+            previewDivision: pose.division(in: proxy.size))
+        }
       }
     }
   }
@@ -801,10 +747,7 @@ private struct Tilt: ViewModifier {
   #Preview("Expanded", traits: .fixedLayout(width: 800, height: 740)) {
     TablePreview(activeOpponent: 3)
   }
-  #Preview("Duo · Book fold", traits: .fixedLayout(width: 800, height: 740)) {
-    TablePreview(division: CGRect(x: 375, y: 0, width: 24, height: 740))
-  }
-  #Preview("Duo · Tabletop fold", traits: .fixedLayout(width: 660, height: 950)) {
-    TablePreview(division: CGRect(x: 0, y: 445, width: 660, height: 24))
+  #Preview("Duo · Fold transition", traits: .fixedLayout(width: 800, height: 740)) {
+    TablePreview(showsPosePicker: true)
   }
 #endif
