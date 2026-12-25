@@ -36,6 +36,8 @@ struct Table: View {
     }
   }
 
+  private var canPass: Bool { isHumanTurn && game.legal.contains(.pass) }
+
   private var human: Player { game.players[0] }
   private var isHumanTurn: Bool { game.current == 0 && !game.finished }
   private var hand: [Card?] { human.grid.map { $0.up ? $0.card : nil } }
@@ -299,8 +301,10 @@ struct Table: View {
             Color.sage)
           Text(
             isHumanTurn
-              ? (mustFlip
-                ? "Flip a hidden card" : (game.held == nil ? "Draw a card" : "Choose a card"))
+              ? (canPass
+                ? "Flip or pass"
+                : (mustFlip
+                  ? "Flip a hidden card" : (game.held == nil ? "Draw a card" : "Choose a card")))
               : (game.finished ? "Hole complete" : "\(game.players[game.current].name) is playing")
           )
           .font(.system(.title3, design: .serif).weight(.semibold)).foregroundStyle(Color.ivory)
@@ -376,21 +380,22 @@ struct Table: View {
               : "Discard the stock card before choosing your next action.")
         }
       } else if isHumanTurn && mustFlip {
-        Text("Select any face-down card to reveal it.").font(.body).foregroundStyle(
-          Color.ivory)
+        Text(
+          canPass
+            ? "Flip your last card to start the final turn, or pass."
+            : "Select any face-down card to reveal it."
+        )
+        .font(.body)
+        .foregroundStyle(Color.ivory)
+        .multilineTextAlignment(.center)
       } else {
         ViewThatFits(in: .horizontal) {
           HStack(spacing: 8) { drawPiles }
           VStack(spacing: 8) { drawPiles }
         }
       }
-      if isHumanTurn && game.legal.contains(.pass) {
-        Button {
-          play(.pass)
-        } label: {
-          Text("Pass this turn").font(.headline)
-            .foregroundStyle(Color.ivory).frame(maxWidth: .infinity, minHeight: 44)
-        }.buttonStyle(.plain)
+      if canPass {
+        passButton
       }
       if game.finished {
         HStack(spacing: 6) {
@@ -401,6 +406,28 @@ struct Table: View {
         .frame(maxWidth: .infinity).padding(.vertical, 8)
       }
     }
+  }
+
+  private var passButton: some View {
+    Button {
+      play(.pass)
+    } label: {
+      Label("Pass this turn", systemImage: "forward.end.fill")
+        .font(.headline)
+        .foregroundStyle(Color.ivory)
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        .background(Color.berry, in: RoundedRectangle(cornerRadius: 12))
+        .overlay {
+          RoundedRectangle(cornerRadius: 12)
+            .strokeBorder(Color.ivory.opacity(contrast ? 1 : 0.72), lineWidth: 1.5)
+        }
+        .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
+        .contentShape(RoundedRectangle(cornerRadius: 12))
+    }
+    .buttonStyle(CardPressStyle())
+    .accessibilityHint("Keep your last card face down and end your turn.")
   }
 
   @ViewBuilder private var drawPiles: some View {
@@ -686,7 +713,10 @@ private struct Tilt: ViewModifier {
       }
     }
 
-    init(activeOpponent: Int = 0, finalDraw: Bool = false, showsPosePicker: Bool = false) {
+    init(
+      activeOpponent: Int = 0, finalDraw: Bool = false, canPass: Bool = false,
+      showsPosePicker: Bool = false
+    ) {
       self.showsPosePicker = showsPosePicker
       _pose = State(initialValue: .flat)
       var preview = Game(
@@ -709,6 +739,13 @@ private struct Tilt: ViewModifier {
         }
         preview.play(.stock)
         preview.play(.replace(8))
+      } else if canPass {
+        preview.current = 0
+        for slot in 0..<8 {
+          preview.players[0].grid[slot].up = true
+        }
+        preview.play(.stock)
+        preview.play(.reject)
       }
       _game = State(initialValue: preview)
     }
@@ -737,6 +774,9 @@ private struct Tilt: ViewModifier {
   }
   #Preview("Compact · Larger Text", traits: .fixedLayout(width: 375, height: 700)) {
     TablePreview().environment(\.dynamicTypeSize, .accessibility3)
+  }
+  #Preview("Pass this turn", traits: .fixedLayout(width: 375, height: 700)) {
+    TablePreview(canPass: true)
   }
   #Preview("Your last draw", traits: .fixedLayout(width: 375, height: 700)) {
     TablePreview(finalDraw: true)
