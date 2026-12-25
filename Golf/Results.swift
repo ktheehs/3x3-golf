@@ -26,8 +26,9 @@ struct Results: View {
           Spacer()
           Button("Scorecard", action: scores)
         }
-        Image(systemName: last ? "trophy.fill" : "flag.fill").foregroundStyle(Color.fairway).font(
-          .title)
+        Image(systemName: last ? "trophy.fill" : "flag.fill").foregroundStyle(Color.fairwayText)
+          .font(
+            .title)
         Text(last ? winners : "Hole \(game.hole) complete").font(
           .system(.largeTitle, design: .serif)
         ).multilineTextAlignment(.center)
@@ -38,7 +39,7 @@ struct Results: View {
           if records.count > 1
             && records.dropFirst().allSatisfy({ $0.players[0].total > game.players[0].total })
           {
-            Text("Personal best").bold().foregroundStyle(Color.fairway)
+            Text("Personal best").bold().foregroundStyle(Color.fairwayText)
           }
         }
         Button(last ? "Play again" : "Play hole \(game.hole + 1)", action: next).buttonStyle(
@@ -63,7 +64,7 @@ struct Results: View {
               Text("\(p.total)").bold().frame(width: 48)
             }.monospacedDigit().padding(10)
               .background(
-                index == i ? Color.sage : Color.white.opacity(0.65),
+                index == i ? Color.surfaceSelected : Color.surface,
                 in: RoundedRectangle(cornerRadius: 12))
           }
         }
@@ -78,7 +79,7 @@ struct Results: View {
         LabeledContent("Square bonus", value: "\(-10 * result.squares.count)")
         Button(last ? "Return home" : "Save and return home", action: home)
       }.frame(maxWidth: 480).padding(22)
-    }.foregroundStyle(Color.pine)
+    }.foregroundStyle(Color.ink)
   }
 }
 
@@ -93,14 +94,14 @@ struct Scorecard: View {
           Text("Total").bold().frame(height: 38)
         }.frame(width: 54)
         if !players.isEmpty {
-          column(players[0]).background(Color.sage.opacity(0.45))
+          column(players[0]).background(Color.surfaceSelected.opacity(0.45))
           ScrollView(.horizontal) {
             HStack(spacing: 0) {
               ForEach(1..<players.count, id: \.self) { column(players[$0]) }
             }
           }
         }
-      }.monospacedDigit().background(Color.white.opacity(0.65)).clipShape(
+      }.monospacedDigit().background(Color.surface).clipShape(
         RoundedRectangle(cornerRadius: 14))
       VStack(spacing: 12) {
         Text("Standings").font(.title2).frame(maxWidth: .infinity, alignment: .leading)
@@ -108,7 +109,7 @@ struct Scorecard: View {
           LabeledContent(players[i].name, value: String(players[i].total))
         }
       }.padding()
-    }.padding(.horizontal).background(Color.ivory).foregroundStyle(Color.pine).navigationTitle(
+    }.padding(.horizontal).background(Color.canvas).foregroundStyle(Color.ink).navigationTitle(
       "Scorecard")
   }
   private func column(_ player: Player) -> some View {
@@ -119,7 +120,7 @@ struct Scorecard: View {
           let score = player.scores[i]
           let best = players.compactMap { i < $0.scores.count ? $0.scores[i] : nil }.min()
           Text("\(score)").frame(width: 64, height: 38)
-            .background(score == best ? Color.gold.opacity(0.5) : .clear, in: Capsule())
+            .background(score == best ? Color.scorecardBestFill : .clear, in: Capsule())
         } else {
           Text("–").frame(height: 38)
         }
@@ -140,6 +141,7 @@ struct Records: View {
           ContentUnavailableView(
             "No games yet", systemImage: "flag",
             description: Text("Finish nine holes to see your results here."))
+            .listRowBackground(Color.clear)
         } else if stats {
           statistics
         } else {
@@ -160,9 +162,10 @@ struct Records: View {
                 ).font(.caption)
               }
             }
+            .listRowBackground(Color.groupedSurface)
           }
         }
-      }.scrollContentBackground(.hidden).background(Color.ivory)
+      }.scrollContentBackground(.hidden).background(Color.canvas)
         .navigationTitle(stats ? "Statistics" : "History")
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back", action: back) } }
     }
@@ -182,6 +185,7 @@ struct Records: View {
       LabeledContent("Current streak", value: String(records.prefix(while: { $0.won }).count))
       LabeledContent("Longest streak", value: String(streaks.max() ?? 0))
     }
+    .listRowBackground(Color.groupedSurface)
     Section("Scores") {
       LabeledContent("Best game", value: String(totals.min() ?? 0))
       LabeledContent("Best hole", value: String(holes.min() ?? 0))
@@ -190,6 +194,7 @@ struct Records: View {
       LabeledContent("Column matches", value: String(records.map(\.pairs).reduce(0, +)))
       LabeledContent("Squares", value: String(records.map(\.squares).reduce(0, +)))
     }
+    .listRowBackground(Color.groupedSurface)
   }
   private func mean(_ values: [Int]) -> String {
     (Double(values.reduce(0, +)) / Double(max(values.count, 1))).formatted(

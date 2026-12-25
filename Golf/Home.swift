@@ -1,4 +1,15 @@
 import SwiftUI
+import UIKit
+
+private extension UIColor {
+  convenience init(rgb: Int, alpha: CGFloat = 1) {
+    self.init(
+      red: CGFloat(rgb >> 16) / 255,
+      green: CGFloat((rgb >> 8) & 255) / 255,
+      blue: CGFloat(rgb & 255) / 255,
+      alpha: alpha)
+  }
+}
 
 extension Color {
   init(rgb: Int) {
@@ -6,6 +17,16 @@ extension Color {
       red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255,
       blue: Double(rgb & 255) / 255)
   }
+  init(light: Int, lightAlpha: CGFloat = 1, dark: Int, darkAlpha: CGFloat = 1) {
+    self.init(
+      uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+          ? UIColor(rgb: dark, alpha: darkAlpha)
+          : UIColor(rgb: light, alpha: lightAlpha)
+      })
+  }
+
+  // Fixed brand swatches.
   static let pine = Color(rgb: 0x173E32)
   static let fairway = Color(rgb: 0x35674F)
   static let ivory = Color(rgb: 0xFAF7ED)
@@ -13,30 +34,86 @@ extension Color {
   static let sand = Color(rgb: 0xDFD1B4)
   static let gold = Color(rgb: 0xE5C384)
   static let berry = Color(rgb: 0xAB3546)
+
+  // Clubhouse chrome (Home, Setup, Settings, Rules, Results, Scorecard, Records).
+  static let canvas = Color(light: 0xFAF7ED, dark: 0x10221C)
+  static let surface = Color(light: 0xFFFFFF, lightAlpha: 0.65, dark: 0x1B352C, darkAlpha: 0.90)
+  static let groupedSurface = Color(light: 0xFFFFFF, dark: 0x1B352C, darkAlpha: 0.95)
+  static let surfaceSelected = Color(light: 0xC1D4B9, dark: 0x2A5243)
+  static let ink = Color(light: 0x173E32, dark: 0xECE7DA)
+  static let accent = Color(light: 0x173E32, dark: 0xC1D4B9)
+  static let onAccent = Color(light: 0xFAF7ED, dark: 0x10221C)
+  static let fairwayText = Color(light: 0x35674F, dark: 0x9BC4A6)
+  static let settingsButtonFill = Color(
+    light: 0xFFFFFF, lightAlpha: 0.50, dark: 0x10221C, darkAlpha: 0.55)
+  static let scorecardBestFill = Color(
+    light: 0xE5C384, lightAlpha: 0.50, dark: 0xE5C384, darkAlpha: 0.30)
+  static let rulesIllustrationBackdrop = Color(
+    light: 0xFAF7ED, lightAlpha: 0, dark: 0xE8E1CE, darkAlpha: 0.90)
+
+  // Live table and playing cards.
+  static let tableFelt = Color(light: 0x35674F, dark: 0x1B3A2E)
+  static let boardWell = Color(
+    light: 0x173E32, lightAlpha: 0.48, dark: 0x0B1B15, darkAlpha: 0.68)
+  static let cardFace = Color(light: 0xFAF7ED, dark: 0xDDD5C1)
+  static let cardBack = Color(light: 0x173E32, dark: 0x19382D)
+  static let cardBorder = Color(
+    light: 0xDFD1B4, lightAlpha: 0.80, dark: 0xBCAE92, darkAlpha: 0.65)
+  static let cardRed = Color(light: 0xAB3546, dark: 0x9B283A)
+  static let cardRedContrast = Color(light: 0x970021, dark: 0x8A001E)
+  static let cardBlack = Color(light: 0x173E32, dark: 0x123026)
+  static let tableText = Color(light: 0xFAF7ED, dark: 0xEAE4D3)
+  static let tableMuted = Color(light: 0xC1D4B9, dark: 0xA9BEA2)
+  static let tableGold = Color(light: 0xE5C384, dark: 0xCFA968)
+  static let onTableGold = Color(light: 0x173E32, dark: 0x132B23)
+  static let tableBerry = Color(light: 0xAB3546, dark: 0x942A3A)
+  static let tableActiveTile = Color(light: 0x173E32, dark: 0x0F241D)
 }
 
 struct Primary: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label.font(.headline).frame(maxWidth: .infinity, minHeight: 54)
-      .foregroundStyle(Color.ivory).background(Color.pine, in: Capsule())
+      .foregroundStyle(Color.onAccent).background(Color.accent, in: Capsule())
       .opacity(configuration.isPressed ? 0.75 : 1)
   }
 }
 
 private struct Fairway: View {
+  @Environment(\.colorScheme) private var colorScheme
+
   var body: some View {
+    let night = colorScheme == .dark
     Canvas { canvas, size in
       let w = size.width
       let h = size.height
       let evening = Calendar.current.component(.hour, from: Date()) >= 17
+      let skyTop = night ? Color(rgb: 0x0D1E22) : (evening ? Color.sand : Color(rgb: 0xC4DCD6))
+      let skyBottom = night ? Color(rgb: 0x1D3A34) : Color.ivory
       canvas.fill(
         Path(CGRect(origin: .zero, size: size)),
         with: .linearGradient(
-          Gradient(colors: [evening ? Color.sand : Color(rgb: 0xC4DCD6), Color.ivory]),
+          Gradient(colors: [skyTop, skyBottom]),
           startPoint: .zero, endPoint: CGPoint(x: 0, y: h * 0.75)))
+      if night {
+        let stars: [(CGFloat, CGFloat, CGFloat, Double)] = [
+          (0.11, 0.14, 2.2, 0.60), (0.24, 0.08, 1.8, 0.45), (0.37, 0.22, 1.6, 0.40),
+          (0.55, 0.10, 2.0, 0.55), (0.66, 0.18, 1.5, 0.35), (0.87, 0.12, 2.2, 0.50),
+          (0.16, 0.34, 1.5, 0.35), (0.44, 0.37, 1.8, 0.30), (0.91, 0.32, 1.6, 0.40),
+        ]
+        for (sx, sy, diameter, opacity) in stars {
+          canvas.fill(
+            Path(
+              ellipseIn: CGRect(
+                x: w * sx, y: h * sy, width: diameter, height: diameter)),
+            with: .color(Color(rgb: 0xEAE4CF).opacity(opacity)))
+        }
+        canvas.fill(
+          Path(ellipseIn: CGRect(x: w * 0.73 - 14, y: h * 0.27 - 14, width: 82, height: 82)),
+          with: .color(Color(rgb: 0xE5DFC8).opacity(0.14)))
+      }
       canvas.fill(
         Path(ellipseIn: CGRect(x: w * 0.73, y: h * 0.27, width: 54, height: 54)),
-        with: .color(.ivory))
+        with: .color(night ? Color(rgb: 0xEAE4CF) : .ivory))
       func hill(_ y: CGFloat, _ mid: CGFloat, _ end: CGFloat, _ color: Color) {
         var p = Path()
         p.move(to: CGPoint(x: 0, y: h * y))
@@ -45,30 +122,34 @@ private struct Fairway: View {
         p.addLine(to: CGPoint(x: 0, y: h))
         canvas.fill(p, with: .color(color))
       }
-      hill(0.57, 0.33, 0.7, .sage)
-      hill(0.7, 0.49, 0.52, Color(rgb: 0x7FA184))
+      hill(0.57, 0.33, 0.7, night ? Color(rgb: 0x24433B) : .sage)
+      hill(0.7, 0.49, 0.52, night ? Color(rgb: 0x1D372F) : Color(rgb: 0x7FA184))
+      let treeColor = night ? Color(rgb: 0x132821) : Color.fairway
       for i in 0..<19 {
         let x = w * CGFloat(i) / 18
         if x > w * 0.23 && x < w * 0.86 { continue }
         let height = CGFloat(26 + i * 31 % 38)
         canvas.fill(
           Path(ellipseIn: CGRect(x: x - 9, y: h * 0.68 - height, width: 18, height: height + 16)),
-          with: .color(.fairway))
+          with: .color(treeColor))
       }
-      hill(0.62, 0.75, 0.58, .fairway)
-      hill(0.84, 0.59, 0.71, Color(rgb: 0xA5BD80))
+      hill(0.62, 0.75, 0.58, night ? Color(rgb: 0x173128) : .fairway)
+      hill(0.84, 0.59, 0.71, night ? Color(rgb: 0x1E3B2F) : Color(rgb: 0xA5BD80))
       let x = w * 0.66
       let y = h * 0.78
       canvas.fill(
-        Path(ellipseIn: CGRect(x: x - 10, y: y - 2, width: 20, height: 4)), with: .color(.pine))
-      canvas.fill(Path(CGRect(x: x, y: y - 73, width: 2, height: 73)), with: .color(.ivory))
+        Path(ellipseIn: CGRect(x: x - 10, y: y - 2, width: 20, height: 4)),
+        with: .color(night ? Color(rgb: 0x091512) : .pine))
+      canvas.fill(
+        Path(CGRect(x: x, y: y - 73, width: 2, height: 73)),
+        with: .color(night ? Color(rgb: 0xD8D1C0) : .ivory))
       var flag = Path()
       flag.addLines([
         CGPoint(x: x + 2, y: y - 73), CGPoint(x: x + 32, y: y - 65), CGPoint(x: x + 2, y: y - 55),
       ])
-      canvas.fill(flag, with: .color(.berry))
-      hill(0.77, 0.92, 0.85, .pine)
-      hill(0.91, 1.03, 0.88, .ivory)
+      canvas.fill(flag, with: .color(night ? Color(rgb: 0x9C3343) : .berry))
+      hill(0.77, 0.92, 0.85, night ? Color(rgb: 0x0F221C) : .pine)
+      hill(0.91, 1.03, 0.88, night ? Color(rgb: 0x10221C) : .ivory)
     }.accessibilityHidden(true)
   }
 }
@@ -91,7 +172,7 @@ struct Home: View {
             panel = .settings
           } label: {
             Image(systemName: "gearshape").frame(width: 44, height: 44).background(
-              .white.opacity(0.5), in: Circle())
+              Color.settingsButtonFill, in: Circle())
           }.accessibilityLabel("Settings").padding()
         }.frame(height: max(300, geo.size.height * 0.51))
         VStack(spacing: 18) {
@@ -113,7 +194,7 @@ struct Home: View {
           }
         }.frame(maxWidth: 380).padding(28)
       }
-    }.foregroundStyle(Color.pine)
+    }.foregroundStyle(Color.ink)
   }
   private func link(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
@@ -144,6 +225,7 @@ struct Setup: View {
     NavigationStack {
       Form {
         Section("Your name") { TextField("You", text: $name) }
+          .listRowBackground(Color.groupedSurface)
         Section("Computer opponents") {
           Picker("Players", selection: $count) {
             ForEach(3...8, id: \.self) { Text("\($0)").tag($0) }
@@ -161,13 +243,14 @@ struct Setup: View {
             }
           }
         }
+        .listRowBackground(Color.groupedSurface)
         Section {
           Button("Start game") { if existing { confirm = true } else { begin() } }
             .buttonStyle(Primary()).listRowBackground(Color.clear)
         } header: {
           Text("Nine holes  ·  Two decks")
         }
-      }.scrollContentBackground(.hidden).background(Color.ivory)
+      }.scrollContentBackground(.hidden).background(Color.canvas)
         .navigationTitle("New game").toolbar {
           ToolbarItem(placement: .cancellationAction) { Button("Back", action: back) }
         }
@@ -189,6 +272,7 @@ struct Setup: View {
 
 struct SettingsView: View {
   let reset: () -> Void
+  @AppStorage("appearance") private var appearance = Appearance.system
   @AppStorage("sounds") private var sounds = true
   @AppStorage("haptics") private var haptics = true
   @AppStorage("speed") private var speed = 0.55
@@ -197,33 +281,43 @@ struct SettingsView: View {
   @State private var confirm = false
   var body: some View {
     Form {
-      Toggle("Sound effects", isOn: $sounds)
-      Toggle("Haptics", isOn: $haptics)
-      Toggle("High contrast", isOn: $contrast)
-      Toggle("Alternate card backs", isOn: $alternate)
-      Picker("Opponent speed", selection: $speed) {
-        Text("Relaxed").tag(1.0)
-        Text("Regular").tag(0.55)
-        Text("Fast").tag(0.18)
-      }
-      Button("Clear history and statistics", role: .destructive) { confirm = true }
-        .confirmationDialog(
-          "Delete all completed games and records?", isPresented: $confirm,
-          titleVisibility: .visible
-        ) {
-          Button("Delete history", role: .destructive, action: reset)
+      Section {
+        Picker("Appearance", selection: $appearance) {
+          ForEach(Appearance.allCases) { option in
+            Text(option.label).tag(option)
+          }
         }
+        Toggle("Sound effects", isOn: $sounds)
+        Toggle("Haptics", isOn: $haptics)
+        Toggle("High contrast", isOn: $contrast)
+        Toggle("Alternate card backs", isOn: $alternate)
+        Picker("Opponent speed", selection: $speed) {
+          Text("Relaxed").tag(1.0)
+          Text("Regular").tag(0.55)
+          Text("Fast").tag(0.18)
+        }
+        Button("Clear history and statistics", role: .destructive) { confirm = true }
+          .confirmationDialog(
+            "Delete all completed games and records?", isPresented: $confirm,
+            titleVisibility: .visible
+          ) {
+            Button("Delete history", role: .destructive, action: reset)
+          }
+      }
+      .listRowBackground(Color.groupedSurface)
       if let buildNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
         Section {
           LabeledContent("Build", value: buildNumber)
             .monospacedDigit()
         }
+        .listRowBackground(Color.groupedSurface)
       }
-    }.scrollContentBackground(.hidden).background(Color.ivory).navigationTitle("Settings")
+    }.scrollContentBackground(.hidden).background(Color.canvas).navigationTitle("Settings")
   }
 }
 
 struct Rules: View {
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -254,12 +348,12 @@ struct Rules: View {
           Text("When all 9 are up for one player, everyone else takes one final turn, then flips all hidden cards.")
         }
       }
-      .foregroundStyle(Color.pine)
+      .foregroundStyle(Color.ink)
       .frame(maxWidth: 520, alignment: .leading)
       .padding(22)
       .frame(maxWidth: .infinity)
     }
-    .background(Color.ivory)
+    .background(Color.canvas)
     .navigationTitle("Rules")
     .navigationBarTitleDisplayMode(.inline)
   }
@@ -271,7 +365,10 @@ struct Rules: View {
       ? AnyLayout(VStackLayout(alignment: .leading))
       : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
     return layout {
-      Image(image).resizable().scaledToFit().frame(width: 86).accessibilityHidden(true)
+      Image(image).resizable().scaledToFit().frame(width: 86)
+        .padding(colorScheme == .dark ? 6 : 0)
+        .background(Color.rulesIllustrationBackdrop, in: RoundedRectangle(cornerRadius: 14))
+        .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 7) {
         Text(title).font(.system(.title3, design: .serif).bold())
         content()
@@ -288,9 +385,9 @@ struct Rules: View {
               let matched = slots.contains(row * 3 + column)
               Text(matched ? rank : "")
                 .font(.system(size: 13, weight: .bold, design: .serif))
-                .foregroundStyle(Color.ivory)
+                .foregroundStyle(Color.onAccent)
                 .frame(width: 16, height: 19)
-                .background(matched ? Color.pine : Color.sage.opacity(0.5),
+                .background(matched ? Color.accent : Color.surfaceSelected.opacity(0.5),
                             in: RoundedRectangle(cornerRadius: 3))
             }
           }
@@ -304,3 +401,18 @@ struct Rules: View {
     .accessibilityLabel("\(label) scores \(points) points")
   }
 }
+
+#if DEBUG
+  #Preview("Home · Light", traits: .fixedLayout(width: 390, height: 844)) {
+    Home(game: nil, page: .constant(.home), panel: .constant(nil))
+      .background(Color.canvas)
+      .tint(Color.accent)
+      .preferredColorScheme(.light)
+  }
+  #Preview("Home · Dark", traits: .fixedLayout(width: 390, height: 844)) {
+    Home(game: nil, page: .constant(.home), panel: .constant(nil))
+      .background(Color.canvas)
+      .tint(Color.accent)
+      .preferredColorScheme(.dark)
+  }
+#endif
