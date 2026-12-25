@@ -128,18 +128,20 @@ struct Table: View {
       }
       .accessibilityLabel("Menu")
 
-      VStack(alignment: .leading, spacing: 2) {
-        Text(game.final ? "FINAL TURN" : "3×3 GOLF")
-          .font(.system(.footnote, design: .rounded).bold())
-          .tracking(1.2)
-          .foregroundStyle(game.final ? Color.gold : Color.sage)
-        Text("Hole \(game.hole) of 9")
-          .font(.system(.title, design: .serif).weight(.semibold))
-          .foregroundStyle(Color.ivory)
+      if game.final && !game.finished {
+        finalTurnBanner
+      } else {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("3×3 GOLF")
+            .font(.system(.footnote, design: .rounded).bold())
+            .tracking(1.2)
+            .foregroundStyle(Color.sage)
+          Text("Hole \(game.hole) of 9")
+            .font(.system(.title, design: .serif).weight(.semibold))
+            .foregroundStyle(Color.ivory)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .layoutPriority(1)
-
-      Spacer(minLength: 0)
 
       Button(action: scores) {
         VStack(spacing: 0) {
@@ -155,6 +157,31 @@ struct Table: View {
       }
       .accessibilityLabel("Scores. Your total is \(human.total)")
     }
+  }
+
+  private var finalTurnBanner: some View {
+    let player = game.players[game.current].name
+    let title =
+      if game.isAwaitingFinalDraw {
+        isHumanTurn ? "Your last draw" : "\(player)’s last draw"
+      } else {
+        isHumanTurn ? "Play your final card" : "\(player)’s final turn"
+      }
+
+    return VStack(alignment: .leading, spacing: 2) {
+      Label("Hole \(game.hole) of 9", systemImage: "flag.checkered")
+        .font(.footnote.weight(.semibold))
+      Text(title)
+        .font(.system(.title3, design: .serif).bold())
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .foregroundStyle(Color.pine)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, 9)
+    .padding(.vertical, 6)
+    .background(Color.gold, in: RoundedRectangle(cornerRadius: 12))
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
   }
 
   private func opponentField(width: CGFloat, narrow: Bool) -> some View {
@@ -186,6 +213,7 @@ struct Table: View {
 
   private func opponentTile(_ player: Player, index: Int) -> some View {
     let active = !game.finished && game.current == index
+    let lastDraw = active && game.isAwaitingFinalDraw
     let outline = RoundedRectangle(cornerRadius: 9)
     return Button {
       inspecting = index
@@ -199,7 +227,7 @@ struct Table: View {
           Text(String(player.total)).monospacedDigit().fixedSize()
         }
         .font(.system(size: 14 * opponentScale, design: .rounded))
-        .foregroundStyle(active ? Color.gold : Color.ivory)
+        .foregroundStyle(lastDraw ? Color.pine : (active ? Color.gold : Color.ivory))
         .padding(.horizontal, 5)
 
         Grid(horizontalSpacing: 1.5 * opponentScale, verticalSpacing: 2 * opponentScale) {
@@ -228,7 +256,10 @@ struct Table: View {
       }
       .padding(.vertical, 4)
       .frame(maxWidth: .infinity)
-      .background(active ? Color.pine : Color.ivory.opacity(0.13), in: outline)
+      .background(
+        lastDraw ? Color.gold : (active ? Color.pine : Color.ivory.opacity(0.13)),
+        in: outline
+      )
       .overlay {
         outline.strokeBorder(
           active ? Color.gold : Color.ivory.opacity(0.18),
@@ -238,7 +269,7 @@ struct Table: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel("\(player.name), \(player.total) points")
-    .accessibilityValue(active ? "Taking a turn" : "")
+    .accessibilityValue(lastDraw ? "Last draw" : (active ? "Taking a turn" : ""))
     .accessibilityHint("Opens this opponent’s grid")
   }
 
@@ -366,7 +397,8 @@ struct Table: View {
   private func pileButton(title: String, symbol: String, move: Move, enabled: Bool, hidden: Bool)
     -> some View
   {
-    Button {
+    let lastDraw = enabled && game.isAwaitingFinalDraw
+    return Button {
       if enabled { play(move) }
     } label: {
       HStack(spacing: 8) {
@@ -393,11 +425,11 @@ struct Table: View {
         }
         .fixedSize(horizontal: true, vertical: false)
       }
-      .foregroundStyle(enabled ? Color.ivory : Color.ivory.opacity(0.72))
+      .foregroundStyle(lastDraw ? Color.pine : (enabled ? Color.ivory : Color.ivory.opacity(0.72)))
       .padding(8)
       .frame(maxWidth: .infinity)
       .background(
-        enabled ? Color.ivory.opacity(0.1) : Color.ivory.opacity(0.045),
+        lastDraw ? Color.gold : (enabled ? Color.ivory.opacity(0.1) : Color.ivory.opacity(0.045)),
         in: RoundedRectangle(cornerRadius: 12)
       )
       .overlay(
@@ -411,7 +443,9 @@ struct Table: View {
         : "Take discard, " + (game.discard.last.map { $0.label + $0.suit } ?? "empty")
     )
     .accessibilityHint(
-      hidden ? "The stock card is hidden until drawn." : "Draw the visible discard card.")
+      lastDraw
+        ? "This is your last draw of the hole."
+        : (hidden ? "The stock card is hidden until drawn." : "Draw the visible discard card."))
   }
 }
 
@@ -603,7 +637,7 @@ private struct Tilt: ViewModifier {
   private struct TablePreview: View {
     @State private var game: Game
 
-    init(activeOpponent: Int = 0) {
+    init(activeOpponent: Int = 0, finalDraw: Bool = false) {
       var preview = Game(
         names: ["You", "Hazel", "Ari", "Mina", "Theo", "Sam", "Felix", "Rose", "Lily"],
         difficulties: Array(repeating: .medium, count: 9))
@@ -615,6 +649,15 @@ private struct Tilt: ViewModifier {
         for slot in 0..<index {
           preview.players[index].grid[slot].up = true
         }
+      }
+      if finalDraw {
+        let previous = (activeOpponent + preview.players.count - 1) % preview.players.count
+        preview.current = previous
+        for slot in 0..<8 {
+          preview.players[previous].grid[slot].up = true
+        }
+        preview.play(.stock)
+        preview.play(.replace(8))
       }
       _game = State(initialValue: preview)
     }
@@ -630,6 +673,12 @@ private struct Tilt: ViewModifier {
   }
   #Preview("Compact · Larger Text", traits: .fixedLayout(width: 375, height: 700)) {
     TablePreview().environment(\.dynamicTypeSize, .accessibility3)
+  }
+  #Preview("Your last draw", traits: .fixedLayout(width: 375, height: 700)) {
+    TablePreview(finalDraw: true)
+  }
+  #Preview("Opponent’s last draw", traits: .fixedLayout(width: 800, height: 740)) {
+    TablePreview(activeOpponent: 3, finalDraw: true)
   }
   #Preview("Expanded", traits: .fixedLayout(width: 800, height: 740)) {
     TablePreview(activeOpponent: 3)

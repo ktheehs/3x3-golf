@@ -31,6 +31,7 @@ final class FlowTests: XCTestCase {
     XCTAssertEqual(game.legal, [.flip(8), .pass])
     game.play(.pass)
     XCTAssertFalse(game.final)
+    XCTAssertFalse(game.isAwaitingFinalDraw)
     for i in 0..<8 { game.players[1].grid[i].up = true }
     game.play(.discardPile)
     XCTAssertFalse(game.legal.contains(.reject))
@@ -38,17 +39,23 @@ final class FlowTests: XCTestCase {
     XCTAssertTrue(game.final)
     for i in [2, 3, 0] {
       XCTAssertEqual(game.current, i)
-      game.play(.stock)
+      XCTAssertTrue(game.isAwaitingFinalDraw)
+      let fromDiscard = i == 2
+      game.play(fromDiscard ? .discardPile : .stock)
+      XCTAssertFalse(game.isAwaitingFinalDraw)
       game = try JSONDecoder().decode(Game.self, from: JSONEncoder().encode(game))
-      game.play(.reject)
+      XCTAssertFalse(game.isAwaitingFinalDraw)
+      game.play(fromDiscard ? .replace(0) : .reject)
       XCTAssertTrue(game.players[i].grid.allSatisfy(\.up))
     }
     XCTAssertTrue(game.finished)
+    XCTAssertFalse(game.isAwaitingFinalDraw)
     XCTAssertTrue(game.legal.isEmpty)
     game.nextHole()
     XCTAssertEqual(game.current, 1)
     XCTAssertEqual(game.hole, 2)
     XCTAssertFalse(game.final)
+    XCTAssertFalse(game.isAwaitingFinalDraw)
   }
 
   func testArchiveAndNineHoles() throws {

@@ -132,7 +132,9 @@ struct Clubhouse: View {
     .task(id: canThink ? revision : -1) {
       guard canThink, let game = archive.game else { return }
       let stamp = revision
-      try? await Task.sleep(for: .seconds(speed))
+      // Leave time to read the final-draw cue even at the fastest AI speed.
+      let delay = game.isAwaitingFinalDraw ? max(speed, 0.9) : speed
+      try? await Task.sleep(for: .seconds(delay))
       guard !Task.isCancelled else { return }
       let view = game.observation()
       let level = game.players[game.current].difficulty
