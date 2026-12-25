@@ -1,8 +1,8 @@
 # 3x3 Golf
 
-Offline, portrait-first SwiftUI card golf for one player and 3–8 computer opponents. Open **3x3Golf.xcodeproj** in Xcode with an iOS 27 or newer SDK. Select the shared **3x3Golf** scheme and an iPhone simulator running iOS 27 or newer, then choose Run. For a physical device select your signing team and a unique bundle identifier. No third-party packages or network access are needed by the app.
+Offline, portrait-first SwiftUI card golf for one player and 3–8 computer opponents. Open **3x3Golf.xcodeproj** in Xcode with the iOS 27.1 SDK or newer. Select the shared **3x3Golf** scheme and an iPhone simulator running iOS 27 or newer, then choose Run. For a physical device select your signing team and a unique bundle identifier. No third-party packages or network access are needed by the app.
 
-The Xcode project uses the installed iPhone SDK and a 27.0 deployment target. It lays out the table from the available window geometry. Widths of 600 points and above put the controls next to the grid. Compact and expanded canvas previews use illustrative sizes. Apple SDK documentation and Duo hardware were unavailable during development. No device-specific API or compatibility claim has been verified. Check both displays on Duo and switch between them while holding a card. The hand and turn must stay unchanged.
+The Xcode project uses the installed iPhone SDK and a 27.0 deployment target. It lays out the table from the available window geometry. On a flat display, widths of 600 points and above put the controls next to the grid. On iPhone Duo running iOS 27.1 or later, the table uses the system’s active fold region. In a book fold the board and controls sit on opposite sides. In a tabletop fold the controls sit on the lower right. The canvas previews use illustrative fold dimensions. On a Duo or in Device Hub, switch among flat, book, and tabletop poses while holding a card. The card and turn should carry over.
 
 ## Playing
 
