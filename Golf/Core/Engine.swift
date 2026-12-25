@@ -71,6 +71,8 @@ struct Game: Codable, Sendable, Equatable {
     stock = deck
   }
 
+  var isAwaitingFinalDraw: Bool { final && !finished && held == nil }
+
   var legal: [Move] {
     guard !finished else { return [] }
 
