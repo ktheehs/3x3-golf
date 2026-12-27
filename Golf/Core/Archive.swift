@@ -10,6 +10,11 @@ struct Record: Codable, Identifiable {
 }
 
 struct Archive: Codable {
+  // Optional for archives saved before iCloud support.
+  var progressDate: Date?
+  var clock: [UUID: Int]?
+  var deleted: Set<UUID>?
+  var cloudAccount: Data?
   var game: Game?
   var records: [Record] = []
   var pairs = 0
