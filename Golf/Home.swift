@@ -298,7 +298,7 @@ struct SettingsView: View {
         }
         Button("Clear history and statistics", role: .destructive) { confirm = true }
           .confirmationDialog(
-            "Delete completed games and records from this device and synced devices?", isPresented: $confirm,
+            "Delete all completed games and records?", isPresented: $confirm,
             titleVisibility: .visible
           ) {
             Button("Delete history", role: .destructive, action: reset)

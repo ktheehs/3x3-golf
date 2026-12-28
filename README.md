@@ -1,6 +1,6 @@
 # 3x3 Golf
 
-Offline, portrait-first SwiftUI card golf for one player and 3–8 computer opponents. Open **3x3Golf.xcodeproj** in Xcode with the iOS 27.1 SDK or newer. Select the shared **3x3Golf** scheme and an iPhone simulator running iOS 27 or newer, then choose Run. For a physical device select your signing team and a unique bundle identifier. Gameplay works offline and requires no third-party packages.
+Offline, portrait-first SwiftUI card golf for one player and 3–8 computer opponents. Open **3x3Golf.xcodeproj** in Xcode with the iOS 27.1 SDK or newer. Select the shared **3x3Golf** scheme and an iPhone simulator running iOS 27 or newer, then choose Run. For a physical device select your signing team and a unique bundle identifier. No third-party packages or network access are needed by the app.
 
 The Xcode project uses the installed iPhone SDK and a 27.0 deployment target. It lays out the table from the available window geometry. On a flat display, widths of 600 points and above put the controls next to the grid. On iPhone Duo running iOS 27.1 or later, the table uses the system’s active fold region. In a book fold the board and controls sit on opposite sides. In a tabletop fold the controls sit on the lower right. The **Duo · Fold transition** canvas preview lets you switch poses using illustrative fold dimensions. On a Duo or in Device Hub, switch among flat, book, and tabletop poses while holding a card. The card and turn should carry over.
 
@@ -11,22 +11,6 @@ Tap New game, select the opponent count and difficulty, and optionally change in
 Nine holes use two standard shuffled decks with a rotating starter. All nine slots start hidden. Take a discard and use it, or draw stock and either swap any card or discard and flip a hidden card. After discarding with one hidden card left you may pass indefinitely. The first fully exposed grid gives each other player one final draw and action, then their remaining cards turn up automatically. Stock recycling keeps the top discard.
 
 Kings are zero, aces one, jacks and queens ten. Other ranks score their number. Only equal ranks match. Adjacent vertical pairs and triples score zero. A matching two-by-two scores −10. Each card counts once, choosing the lowest available score. Shared winners tie for first. Statistics count outright wins. Local SwiftData holds the current game and completed scorecards. Replacing a live game and clearing history each require confirmation.
-
-## iCloud Drive saves
-
-In Xcode, select a team with iCloud access. Under Signing & Capabilities, enable iCloud Documents for the app ID and associate the container `iCloud.com.threexthreegolf.game` with the signing profile. Both builds must use the same container. If using a different container, update both identifier arrays in `3x3Golf.entitlements`. CloudKit is unused.
-
-SwiftData saves each move locally. With iCloud Drive available, the app also writes JSON to the container's private `Saves-v1` folder. Each installation writes its own progress file after a short pause, on hole completion and when leaving the foreground. Each completed scorecard has its own file. Clearing history leaves a deletion marker for each known scorecard so an offline copy cannot restore it. Games completed independently on another device survive.
-
-The app checks for changes on launch, foregrounding, returning home and dismissing a sheet. iOS controls transfer timing. If a save hasn't arrived, foreground the app again later. A revision counter per installation distinguishes an older save from independent moves. A conflict prompts the player to choose a game or defer. The time shown is informational. The local archive binds to the first available iCloud account and stays local if the account changes until the original account returns. UI tests bypass sync.
-
-### Two-device check
-
-1. Install over an existing save on one device. Verify the current hole, held card and history. Foreground a second device using the same Apple account and verify the same state after download.
-2. Continue on the second device and return to the first. Check a delayed download cannot change a live table without a prompt.
-3. Play different moves offline on both devices. Reconnect, choose a version, then verify both devices converge after foregrounding.
-4. Finish a game and verify one scorecard appears on both devices. Clear history while one device is offline and verify the old scorecard stays deleted after reconnecting.
-5. Disable iCloud Drive. Restart and verify local progress still saves and resumes.
 
 ## TestFlight build numbers
 
