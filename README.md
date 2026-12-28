@@ -1,8 +1,8 @@
 # 3x3 Golf
 
-Offline SwiftUI card golf on iPhone and iPad for one player and 3–8 computer opponents. Open **3x3Golf.xcodeproj** in Xcode with the iOS 27.1 SDK or newer. Select the shared **3x3Golf** scheme and an iPhone or iPad simulator running iOS or iPadOS 27 or newer, then choose Run. For a physical device select your signing team and a unique bundle identifier. Gameplay works offline and requires no third-party packages.
+Offline SwiftUI card golf on iPhone and iPad for one player and 3–8 computer opponents. Open **3x3Golf.xcodeproj** in Xcode with the iOS 27.1 SDK or newer. Select the shared **3x3Golf** scheme and an iPhone or iPad simulator running iOS or iPadOS 18.7 or newer, then choose Run. For a physical device select your signing team and a unique bundle identifier. Gameplay works offline and requires no third-party packages.
 
-The universal app targets iOS and iPadOS 27.0. iPad supports all four orientations and resizable windows. Wide windows place the board beside the opponents and draw piles. Tall or narrow windows stack the field, board and controls. Rotate or resize while holding a card to check that the card and turn remain in place.
+The universal app requires iOS or iPadOS 18.7 or newer. iPad supports all four orientations and resizable windows. Wide windows place the board beside the opponents and draw piles. Tall or narrow windows stack the field, board and controls. Rotate or resize while holding a card to check that the card and turn remain in place.
 
 iPhone supports portrait and both landscape orientations. On short, wide screens the board sits on the left. Swipe the opponent row on the right to inspect any player. It scrolls to the active opponent as turns change. On iPhone Duo running iOS 27.1 or later, the table uses the system’s active fold region. In a book fold the board and controls sit on opposite sides. In a tabletop fold the controls sit on the lower right. The **Duo · Fold transition** canvas preview lets you switch poses using illustrative fold dimensions. On a Duo or in Device Hub, switch among flat, book, and tabletop poses while holding a card. The card and turn should carry over.
 
