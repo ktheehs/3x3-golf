@@ -8,6 +8,7 @@ enum AI {
     guard !legal.isEmpty else { return .pass }
     if level == .easy { return easyChoice(view, legal) }
 
+    let strategy: Difficulty = level == .extraHard ? .hard : level
     let grid = view.grids[view.current]
     let seenIDs = Set(view.seen.map(\.id) + [view.held?.id].compactMap { $0 })
     var remaining = Array(repeating: 0, count: 14)
@@ -18,19 +19,24 @@ enum AI {
     let unknown = max(1, grid.filter { $0 == nil }.count)
     let average = expectedCardValue(remaining: remaining, count: unknown)
     let base =
-      level == .hard
+      strategy == .hard
       ? sampledGridValue(grid, remaining: remaining) : estimateGrid(grid, average: average)
 
+    var candidates: [(move: Move, value: Double)] = []
     var best = legal[0]
     var bestValue = Double.infinity
     for move in legal {
       let value = moveValue(
         move, view: view, grid: grid, base: base,
-        average: average, remaining: remaining, level: level)
+        average: average, remaining: remaining, level: strategy)
+      if level == .extraHard { candidates.append((move, value)) }
       if value < bestValue {
         bestValue = value
         best = move
       }
+    }
+    if level == .extraHard {
+      return ExtraHard.choose(view, candidates: candidates)
     }
     return best
   }

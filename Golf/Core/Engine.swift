@@ -18,7 +18,9 @@ struct Slot: Codable, Sendable, Equatable {
   var card: Card
   var up: Bool
 }
-enum Difficulty: String, Codable, CaseIterable, Sendable { case easy, medium, hard }
+enum Difficulty: String, Codable, CaseIterable, Sendable {
+  case easy, medium, hard, extraHard = "extra hard"
+}
 struct Player: Codable, Sendable, Equatable {
   var name: String
   var difficulty: Difficulty
@@ -44,6 +46,7 @@ struct AIObservation: Codable, Sendable, Equatable {
   var final: Bool
   var hole: Int
   var seen: [Card]
+  var levels: [Difficulty] = []
 }
 
 struct Game: Codable, Sendable, Equatable {
@@ -69,6 +72,28 @@ struct Game: Codable, Sendable, Equatable {
     }
     discard = [deck.removeLast()]
     stock = deck
+  }
+
+  /// Reconstruct a possible deal solely from public information. During final
+  /// turns the engine exposes each completed hand, including the caller's.
+  init(simulating view: AIObservation, unseen: [Card]) {
+    var pool = unseen
+    players = view.grids.enumerated().map { seat, grid in
+      let slots = grid.map { Slot(card: $0 ?? pool.removeLast(), up: $0 != nil) }
+      let level = view.levels.indices.contains(seat) ? view.levels[seat] : .medium
+      return Player(name: "", difficulty: level, grid: slots, scores: [view.totals[seat]])
+    }
+    stock = pool
+    current = view.current
+    hole = view.hole
+    discard = view.discard
+    held = view.held
+    heldFromStock = view.legal.contains(.reject)
+    needsFlip = held == nil && !view.legal.contains(.stock) && !view.legal.contains(.discardPile)
+    final = view.final
+    if final {
+      finalTurns = Set(players.indices.filter { players[$0].grid.allSatisfy(\.up) })
+    }
   }
 
   var isAwaitingFinalDraw: Bool { final && !finished && held == nil }
@@ -149,7 +174,8 @@ struct Game: Codable, Sendable, Equatable {
       players.flatMap { $0.grid.filter(\.up).map { $0.card.id } })
     return AIObservation(
       grids: grids, totals: players.map(\.total), current: current, discard: discard, held: held,
-      legal: legal, final: final, hole: hole, seen: publicIDs.sorted().map(Card.init(id:)))
+      legal: legal, final: final, hole: hole, seen: publicIDs.sorted().map(Card.init(id:)),
+      levels: players.map(\.difficulty))
   }
 
   private mutating func refillIfNeeded() {

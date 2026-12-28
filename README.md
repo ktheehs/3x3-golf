@@ -12,6 +12,12 @@ Nine holes use two standard shuffled decks with a rotating starter. All nine slo
 
 Kings are zero, aces one, jacks and queens ten. Other ranks score their number. Only equal ranks match. Adjacent vertical pairs and triples score zero. A matching two-by-two scores −10. Each card counts once, choosing the lowest available score. Shared winners tie for first. Statistics count outright wins. Local SwiftData holds the current game and completed scorecards. Replacing a live game and clearing history each require confirmation.
 
+## Extra Hard opponents
+
+Choose **Extra Hard** for the table or for individual opponents. It starts with Hard’s three highest-rated moves and keeps the option to reject a stock draw. It compares these moves on 12 possible deals, increasing to 24 from hole seven or during final turns. Each deal uses only public cards and the CPU’s held card.
+
+The CPU simulates the rest of its turn, each opponent’s response and its next turn if the hole continues. It models Easy directly and uses Medium for other simulated decisions to keep turns short. It combines the projected score difference with Hard’s immediate assessment. Different seats take slightly different risks. From hole seven, players take more risks when behind and protect a lead when ahead. Close decisions can vary between games.
+
 ## iCloud Drive saves
 
 In Xcode, select a team with iCloud access. Under Signing & Capabilities, enable iCloud Documents for the app ID and associate the container `iCloud.com.threexthreegolf.game` with the signing profile. Both builds must use the same container. If using a different container, update both identifier arrays in `3x3Golf.entitlements`. CloudKit is unused.
