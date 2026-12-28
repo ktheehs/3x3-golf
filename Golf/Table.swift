@@ -59,18 +59,26 @@ struct Table: View {
     .sheet(isPresented: Binding(get: { inspecting != nil }, set: { if !$0 { inspecting = nil } })) {
       if let i = inspecting {
         let player = game.players[i]
-        VStack(spacing: 18) {
-          Text(player.name).font(.title)
-          Text("\(player.difficulty.rawValue.capitalized) · \(player.total) points")
-          Board(
-            grid: player.grid,
-            highlighted: Set((player.breakdown.pairs + player.breakdown.squares).joined()),
-            contrast: contrast, alternate: alternate, compact: true
-          )
-          .frame(maxWidth: 320)
-          Button("Done") { inspecting = nil }
+        ScrollView {
+          VStack(spacing: 18) {
+            Text(player.name).font(.title)
+            Text("\(player.difficulty.rawValue.capitalized) · \(player.total) points")
+            Board(
+              grid: player.grid,
+              highlighted: Set((player.breakdown.pairs + player.breakdown.squares).joined()),
+              contrast: contrast, alternate: alternate, compact: true
+            )
+            .frame(maxWidth: 380)
+          }
+          .padding()
+          .frame(maxWidth: .infinity)
         }
-        .padding()
+        .scrollBounceBehavior(.basedOnSize)
+        .defaultScrollAnchor(.center, for: .alignment)
+        .safeAreaInset(edge: .bottom) {
+          Button("Done") { inspecting = nil }
+            .frame(minHeight: 44)
+        }
         .foregroundStyle(Color.ink)
         .tint(Color.accent)
         .presentationBackground(Color.canvas)
@@ -97,12 +105,10 @@ struct Table: View {
     let layout = TablePaneLayout(
       size: size, division: division, headerHeight: headerHeight, fieldHeight: fieldHeight,
       controlsHeight: controlsHeight)
-    let compactCards = layout.cardAspectRatio >= 0.96
-    let boardWidth = min(
-      layout.board.width,
-      compactCards ? max(278, (layout.board.height - 54) * layout.cardAspectRatio) : 540,
-      compactCards ? 430 : 540
-    )
+    let boardWidth = layout.boardWidth
+    let tileScale =
+      layout.largeControls && layout.field.width >= 440
+      ? opponentScale * 1.18 : opponentScale
     let controlsAlignment: Alignment = division == nil ? .center : .bottomTrailing
 
     // Always mount the same four panes. Frame and position changes move the
@@ -111,16 +117,21 @@ struct Table: View {
       pane(in: layout.header, alignment: .topLeading) {
         header.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
       }
-      pane(in: layout.field, alignment: .top) {
-        opponentField(width: layout.field.width, narrow: size.width < 600 || division != nil)
-          .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fieldHeight = $0 }
+      pane(in: layout.field, alignment: layout.compactLandscape ? .center : .top) {
+        if layout.compactLandscape {
+          opponentRow(width: layout.field.width)
+        } else {
+          opponentField(width: layout.field.width, narrow: !layout.expanded, scale: tileScale)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fieldHeight = $0 }
+        }
       }
       pane(in: layout.board, alignment: division == nil ? .center : .top) {
         humanBoard(maxWidth: boardWidth, cardAspectRatio: layout.cardAspectRatio)
           .frame(width: boardWidth)
       }
       pane(in: layout.controls, alignment: controlsAlignment) {
-        actionPanel.frame(maxWidth: 360)
+        actionPanel(large: layout.largeControls)
+          .frame(maxWidth: layout.expanded ? 500 : 360)
           .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { controlsHeight = $0 }
       }
     }
@@ -207,10 +218,30 @@ struct Table: View {
     .accessibilityAddTraits(.isHeader)
   }
 
-  private func opponentField(width: CGFloat, narrow: Bool) -> some View {
+  private func opponentRow(width: CGFloat) -> some View {
+    let count = CGFloat(game.players.count - 1)
+    let tileWidth = max(92 * opponentScale, (width + 6) / count - 6)
+    return ScrollViewReader { reader in
+      ScrollView(.horizontal) {
+        HStack(spacing: 6) {
+          ForEach(1..<game.players.count, id: \.self) { index in
+            opponentTile(game.players[index], index: index, scale: opponentScale)
+              .frame(width: tileWidth)
+              .id(index)
+          }
+        }
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .onChange(of: game.current, initial: true) { _, seat in
+        if seat > 0 { reader.scrollTo(seat, anchor: .center) }
+      }
+    }
+  }
+
+  private func opponentField(width: CGFloat, narrow: Bool, scale: CGFloat) -> some View {
     let seats = 1..<game.players.count
     let gap: CGFloat = 6
-    let minimumTileWidth = (narrow ? 67 : 88) * opponentScale
+    let minimumTileWidth = (narrow ? 67 : 88) * scale
     let seatsPerRow = max(1, Int((width + gap) / (minimumTileWidth + gap)))
     let rows = (seats.count + seatsPerRow - 1) / seatsPerRow
     let columns = max(1, (seats.count + rows - 1) / max(1, rows))
@@ -226,15 +257,15 @@ struct Table: View {
         spacing: gap
       ) {
         ForEach(seats, id: \.self) { index in
-          opponentTile(game.players[index], index: index)
+          opponentTile(game.players[index], index: index, scale: scale)
         }
       }
     }
-    .frame(maxWidth: CGFloat(columns) * 144 * opponentScale + CGFloat(columns - 1) * gap)
+    .frame(maxWidth: CGFloat(columns) * 144 * scale + CGFloat(columns - 1) * gap)
     .frame(maxWidth: .infinity)
   }
 
-  private func opponentTile(_ player: Player, index: Int) -> some View {
+  private func opponentTile(_ player: Player, index: Int, scale: CGFloat) -> some View {
     let active = !game.finished && game.current == index
     let lastDraw = active && game.isAwaitingFinalDraw
     let outline = RoundedRectangle(cornerRadius: 9)
@@ -249,23 +280,25 @@ struct Table: View {
           Spacer(minLength: 0)
           Text(String(player.total)).monospacedDigit().fixedSize()
         }
-        .font(.system(size: 14 * opponentScale, design: .rounded))
-        .foregroundStyle(lastDraw ? Color.onTableGold : (active ? Color.tableGold : Color.tableText))
+        .font(.system(size: 14 * scale, design: .rounded))
+        .foregroundStyle(
+          lastDraw ? Color.onTableGold : (active ? Color.tableGold : Color.tableText)
+        )
         .padding(.horizontal, 5)
 
-        Grid(horizontalSpacing: 1.5 * opponentScale, verticalSpacing: 2 * opponentScale) {
+        Grid(horizontalSpacing: 1.5 * scale, verticalSpacing: 2 * scale) {
           ForEach(0..<3, id: \.self) { row in
             GridRow {
               ForEach(0..<3, id: \.self) { column in
                 let slot = player.grid[row * 3 + column]
                 Text(slot.up ? slot.card.label : "·")
                   .font(
-                    .system(size: (active ? 15 : 12) * opponentScale, weight: .bold, design: .serif)
+                    .system(size: (active ? 15 : 12) * scale, weight: .bold, design: .serif)
                   )
                   .foregroundStyle(slot.up ? Color.cardBlack : Color.tableMuted)
                   .frame(
-                    width: (active ? 21 : 18) * opponentScale,
-                    height: (active ? 18 : 15) * opponentScale
+                    width: (active ? 21 : 18) * scale,
+                    height: (active ? 18 : 15) * scale
                   )
                   .background(
                     slot.up ? Color.cardFace : Color.cardBack, in: RoundedRectangle(cornerRadius: 3)
@@ -275,12 +308,13 @@ struct Table: View {
             }
           }
         }
-        .frame(height: 58 * opponentScale)
+        .frame(height: 58 * scale)
       }
       .padding(.vertical, 4)
       .frame(maxWidth: .infinity)
       .background(
-        lastDraw ? Color.tableGold : (active ? Color.tableActiveTile : Color.tableText.opacity(0.13)),
+        lastDraw
+          ? Color.tableGold : (active ? Color.tableActiveTile : Color.tableText.opacity(0.13)),
         in: outline
       )
       .overlay {
@@ -340,14 +374,14 @@ struct Table: View {
     }
   }
 
-  private var actionPanel: some View {
+  private func actionPanel(large: Bool) -> some View {
     VStack(spacing: 8) {
       if isHumanTurn, let held = game.held {
         HStack(spacing: 9) {
           PlayingCard(
             card: held, faceUp: true, compact: true, alternate: alternate, contrast: contrast
           )
-          .frame(width: 56, height: 70)
+          .frame(width: large ? 76 : 56, height: large ? 96 : 70)
           .draggable("golf-\(held.id)")
           VStack(alignment: .leading, spacing: 4) {
             Text("\(held.label)\(held.suit) in hand")
@@ -393,8 +427,8 @@ struct Table: View {
         .multilineTextAlignment(.center)
       } else {
         ViewThatFits(in: .horizontal) {
-          HStack(spacing: 8) { drawPiles }
-          VStack(spacing: 8) { drawPiles }
+          HStack(spacing: large ? 14 : 8) { drawPiles(large: large) }
+          VStack(spacing: 8) { drawPiles(large: large) }
         }
       }
       if canPass {
@@ -433,16 +467,18 @@ struct Table: View {
     .accessibilityHint("Keep your last card face down and end your turn.")
   }
 
-  @ViewBuilder private var drawPiles: some View {
+  @ViewBuilder private func drawPiles(large: Bool) -> some View {
     pileButton(
       title: "Stock", symbol: "square.stack.3d.up.fill", move: .stock,
-      enabled: isHumanTurn && game.legal.contains(.stock), hidden: true)
+      enabled: isHumanTurn && game.legal.contains(.stock), hidden: true, large: large)
     pileButton(
       title: "Discard", symbol: "arrow.uturn.down", move: .discardPile,
-      enabled: isHumanTurn && game.legal.contains(.discardPile), hidden: false)
+      enabled: isHumanTurn && game.legal.contains(.discardPile), hidden: false, large: large)
   }
 
-  private func pileButton(title: String, symbol: String, move: Move, enabled: Bool, hidden: Bool)
+  private func pileButton(
+    title: String, symbol: String, move: Move, enabled: Bool, hidden: Bool, large: Bool
+  )
     -> some View
   {
     let lastDraw = enabled && game.isAwaitingFinalDraw
@@ -450,13 +486,16 @@ struct Table: View {
       if enabled { play(move) }
     } label: {
       ViewThatFits(in: .horizontal) {
-        HStack(spacing: 8) {
-          pileArtwork(symbol: symbol, hidden: hidden)
-          pileText(title: title, hidden: hidden)
-            .fixedSize(horizontal: true, vertical: false)
+        if !large {
+          HStack(spacing: 8) {
+            pileArtwork(symbol: symbol, hidden: hidden).frame(width: 46, height: 58)
+            pileText(title: title, hidden: hidden)
+              .fixedSize(horizontal: true, vertical: false)
+          }
         }
         VStack(spacing: 6) {
           pileArtwork(symbol: symbol, hidden: hidden)
+            .frame(width: large ? 76 : 46, height: large ? 96 : 58)
           pileText(title: title, hidden: hidden, alignment: .center)
             .multilineTextAlignment(.center)
         }
@@ -495,11 +534,10 @@ struct Table: View {
         card: hidden ? nil : game.discard.last, faceUp: !hidden, compact: true,
         alternate: alternate, contrast: contrast
       )
-      .frame(width: 46, height: 58)
     } else {
       Image(systemName: symbol)
         .font(.title3)
-        .frame(width: 46, height: 58)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.tableText.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
     }
   }
@@ -552,7 +590,8 @@ struct Board: View {
                 lineWidth: highlighted.contains(index) ? 3 : 2)
           }
           .shadow(
-            color: highlighted.contains(index) ? Color.tableGold.opacity(0.2) : .black.opacity(0.12),
+            color: highlighted.contains(index)
+              ? Color.tableGold.opacity(0.2) : .black.opacity(0.12),
             radius: 4, y: 2)
         }
         .buttonStyle(CardPressStyle())
@@ -799,6 +838,18 @@ private struct Tilt: ViewModifier {
   }
   #Preview("Opponent’s last draw", traits: .fixedLayout(width: 800, height: 740)) {
     TablePreview(activeOpponent: 3, finalDraw: true)
+  }
+  #Preview("iPhone · Landscape", traits: .fixedLayout(width: 724, height: 354)) {
+    TablePreview(activeOpponent: 7)
+  }
+  #Preview("iPad · Portrait", traits: .fixedLayout(width: 820, height: 1130)) {
+    TablePreview()
+  }
+  #Preview("iPad · Landscape", traits: .fixedLayout(width: 1194, height: 790)) {
+    TablePreview(activeOpponent: 6)
+  }
+  #Preview("iPad · Narrow window", traits: .fixedLayout(width: 500, height: 740)) {
+    TablePreview(canPass: true)
   }
   #Preview("Expanded", traits: .fixedLayout(width: 800, height: 740)) {
     TablePreview(activeOpponent: 3)

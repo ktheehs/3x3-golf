@@ -1,8 +1,10 @@
 # 3x3 Golf
 
-Offline, portrait-first SwiftUI card golf for one player and 3–8 computer opponents. Open **3x3Golf.xcodeproj** in Xcode with the iOS 27.1 SDK or newer. Select the shared **3x3Golf** scheme and an iPhone simulator running iOS 27 or newer, then choose Run. For a physical device select your signing team and a unique bundle identifier. Gameplay works offline and requires no third-party packages.
+Offline SwiftUI card golf on iPhone and iPad for one player and 3–8 computer opponents. Open **3x3Golf.xcodeproj** in Xcode with the iOS 27.1 SDK or newer. Select the shared **3x3Golf** scheme and an iPhone or iPad simulator running iOS or iPadOS 27 or newer, then choose Run. For a physical device select your signing team and a unique bundle identifier. Gameplay works offline and requires no third-party packages.
 
-The Xcode project uses the installed iPhone SDK and a 27.0 deployment target. It lays out the table from the available window geometry. On a flat display, widths of 600 points and above put the controls next to the grid. On iPhone Duo running iOS 27.1 or later, the table uses the system’s active fold region. In a book fold the board and controls sit on opposite sides. In a tabletop fold the controls sit on the lower right. The **Duo · Fold transition** canvas preview lets you switch poses using illustrative fold dimensions. On a Duo or in Device Hub, switch among flat, book, and tabletop poses while holding a card. The card and turn should carry over.
+The universal app targets iOS and iPadOS 27.0. iPad supports all four orientations and resizable windows. Wide windows place the board beside the opponents and draw piles. Tall or narrow windows stack the field, board and controls. Rotate or resize while holding a card to check that the card and turn remain in place.
+
+iPhone supports portrait and both landscape orientations. On short, wide screens the board sits on the left. Swipe the opponent row on the right to inspect any player. It scrolls to the active opponent as turns change. On iPhone Duo running iOS 27.1 or later, the table uses the system’s active fold region. In a book fold the board and controls sit on opposite sides. In a tabletop fold the controls sit on the lower right. The **Duo · Fold transition** canvas preview lets you switch poses using illustrative fold dimensions. On a Duo or in Device Hub, switch among flat, book, and tabletop poses while holding a card. The card and turn should carry over.
 
 ## Playing
 
@@ -42,7 +44,7 @@ The Apple release version stays at `1.0` for this TestFlight series. Change the 
 
 ## Verification
 
-Run `swift test -c release` at the project root for the portable engine, archive and AI tests. Open the project in Xcode and use Product → Test for the separate UI smoke test. Its launch argument selects an isolated SwiftData store.
+Run `swift test -c release` at the project root for the portable engine, layout, archive and AI tests. Open the project in Xcode and use Product → Test for the UI tests. They use an isolated SwiftData store. Run the rotation test on iPhone and full-screen iPad simulators. For window resizing, start with eight opponents and narrow the window while holding a card. Check that the same card can be placed, each opponent can be inspected, and the scorecard and results remain reachable.
 
 Linux with Swift 6.2 ran 11 tests covering scores, moves, double-deck integrity, recycling, passes, final turns, archive round trips, hard square completion, and simulations for all supported counts and levels. Swift sources were syntax parsed and the project property list and scheme XML were validated. The Apple frameworks, signing, full app build, UI smoke test, SwiftData persistence on device, sound, VoiceOver and adaptive layouts still require Xcode or hardware validation.
 

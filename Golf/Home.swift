@@ -160,39 +160,58 @@ struct Home: View {
   @Binding var panel: Panel?
   var body: some View {
     GeometryReader { geo in
+      let spacious = geo.size.width >= 600 && geo.size.height >= 650
+      let landscape = TablePaneLayout.isCompactLandscape(geo.size)
+      let heroHeight = landscape
+        ? geo.size.height : (spacious ? geo.size.height * 0.61 : max(300, geo.size.height * 0.51))
+      let layout = landscape
+        ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 8))
       ScrollView {
-        ZStack(alignment: .topTrailing) {
-          Fairway()
-          VStack(spacing: 0) {
-            Text("3×3").font(.system(size: 76, weight: .medium, design: .serif)).tracking(-4)
-            Text("GOLF").font(.system(size: 16, weight: .semibold, design: .serif)).tracking(9)
-              .padding(.leading, 9)
-          }.frame(maxWidth: .infinity).padding(.top, 18).accessibilityLabel("3 by 3 Golf")
-          Button {
-            panel = .settings
-          } label: {
-            Image(systemName: "gearshape").frame(width: 44, height: 44).background(
-              Color.settingsButtonFill, in: Circle())
-          }.accessibilityLabel("Settings").padding()
-        }.frame(height: max(300, geo.size.height * 0.51))
-        VStack(spacing: 18) {
-          if let game {
-            let label =
-              game.finished && game.hole == 9
-              ? "View results" : "Continue  ·  Hole \(game.hole) of 9"
-            Button(label) { page = .table }.buttonStyle(Primary())
-              .accessibilityIdentifier("continueGame")
-            Button("New game") { page = .setup }.font(.headline)
-          } else {
-            Button("New game") { page = .setup }.buttonStyle(Primary())
+        layout {
+          ZStack(alignment: .topTrailing) {
+            Fairway()
+            VStack(spacing: 0) {
+              Text("3×3")
+                .font(.system(size: spacious ? 108 : 76, weight: .medium, design: .serif))
+                .tracking(-4)
+              Text("GOLF")
+                .font(.system(size: spacious ? 22 : 16, weight: .semibold, design: .serif))
+                .tracking(9)
+                .padding(.leading, 9)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, spacious ? heroHeight * 0.09 : 18)
+            .accessibilityLabel("3 by 3 Golf")
+            Button {
+              panel = .settings
+            } label: {
+              Image(systemName: "gearshape").frame(width: 44, height: 44).background(
+                Color.settingsButtonFill, in: Circle())
+            }.accessibilityLabel("Settings").padding()
           }
-          Divider()
-          HStack {
-            link("Statistics", "chart.bar") { page = .stats }
-            link("History", "clock") { page = .history }
-            link("Rules", "book.closed") { panel = .rules }
+          .frame(width: landscape ? geo.size.width * 0.45 : nil, height: heroHeight)
+          VStack(spacing: 18) {
+            if let game {
+              let label =
+                game.finished && game.hole == 9
+                ? "View results" : "Continue  ·  Hole \(game.hole) of 9"
+              Button(label) { page = .table }.buttonStyle(Primary())
+                .accessibilityIdentifier("continueGame")
+              Button("New game") { page = .setup }.font(.headline)
+            } else {
+              Button("New game") { page = .setup }.buttonStyle(Primary())
+            }
+            Divider()
+            HStack {
+              link("Statistics", "chart.bar") { page = .stats }
+              link("History", "clock") { page = .history }
+              link("Rules", "book.closed") { panel = .rules }
+            }
           }
-        }.frame(maxWidth: 380).padding(28)
+          .frame(maxWidth: spacious ? 460 : 380)
+          .padding(landscape ? 16 : 28)
+          .frame(maxWidth: .infinity)
+        }
       }
     }.foregroundStyle(Color.ink)
   }
@@ -247,17 +266,17 @@ struct Setup: View {
         Section {
           Button("Start game") { if existing { confirm = true } else { begin() } }
             .buttonStyle(Primary()).listRowBackground(Color.clear)
+            .confirmationDialog(
+              "Replace your unfinished game?", isPresented: $confirm, titleVisibility: .visible
+            ) {
+              Button("Replace game", role: .destructive, action: begin)
+            }
         } header: {
           Text("Nine holes  ·  Two decks")
         }
       }.scrollContentBackground(.hidden).background(Color.canvas)
         .navigationTitle("New game").toolbar {
           ToolbarItem(placement: .cancellationAction) { Button("Back", action: back) }
-        }
-        .confirmationDialog(
-          "Replace your unfinished game?", isPresented: $confirm, titleVisibility: .visible
-        ) {
-          Button("Replace game", role: .destructive, action: begin)
         }
     }
   }
