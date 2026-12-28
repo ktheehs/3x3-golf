@@ -9,13 +9,27 @@ enum CloudFiles {
     var pending = false
   }
 
+  // The iCloud identity token is opaque. Trust the live token's class,
+  // never a class name supplied by the saved archive.
+  static func matchesAccount(_ account: Data, token: NSCoding & NSObjectProtocol) throws -> Bool {
+    let tokenClass: AnyClass = type(of: token as AnyObject)
+    guard (tokenClass as? NSSecureCoding.Type)?.supportsSecureCoding == true else {
+      // FileManager guarantees NSCoding only. For a nonsecure token, fail
+      // closed unless its encoding matches, without decoding arbitrary objects.
+      return try NSKeyedArchiver.archivedData(
+        withRootObject: token, requiringSecureCoding: false) == account
+    }
+    let saved = try NSKeyedUnarchiver.unarchivedObject(ofClasses: [tokenClass], from: account)
+    return token.isEqual(saved)
+  }
+
   #if canImport(Darwin)
     // Called on the serial queue. Only the installation owning a progress
     // file writes it. Scorecards and deletion markers are immutable.
     static func exchange(_ archive: Archive, writer: UUID, scan: Bool) throws -> Scan? {
       guard let account = archive.cloudAccount,
         let token = files.ubiquityIdentityToken,
-        token.isEqual(try NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(account)),
+        try matchesAccount(account, token: token),
         let root = files.url(forUbiquityContainerIdentifier: nil),
         token.isEqual(files.ubiquityIdentityToken)
       else { return nil }

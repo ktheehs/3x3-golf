@@ -7,6 +7,15 @@ final class SyncTests: XCTestCase {
   private let b = UUID()
   private let game = Game(names: ["Me", "Bot"], difficulties: [.easy, .hard])
 
+  func testSavedAccountAcceptsOnlyMatchingIdentity() throws {
+    let token = NSUUID()
+    let data = try NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: false)
+    let same = try XCTUnwrap(NSUUID(uuidString: token.uuidString))
+    XCTAssertTrue(try CloudFiles.matchesAccount(data, token: same))
+    XCTAssertFalse(try CloudFiles.matchesAccount(data, token: NSUUID()))
+    XCTAssertThrowsError(try CloudFiles.matchesAccount(Data(), token: token))
+  }
+
   func testLegacyArchiveAndRoundTrip() throws {
     var old = try JSONDecoder().decode(
       Archive.self,
