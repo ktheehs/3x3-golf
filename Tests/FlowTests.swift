@@ -83,7 +83,7 @@ final class FlowTests: XCTestCase {
       Scoring.evaluate(ids.map { $0 < 0 ? nil : Card(id: $0) })
     }
     XCTAssertEqual(score([6, 6, -1, -1, -1, -1, 6, -1, -1]).score, 21)
-    XCTAssertEqual(score([6, -1, -1, 6, -1, -1, 6, -1, -1]).score, 0)
+    XCTAssertEqual(score([6, -1, -1, 6, -1, -1, 6, -1, -1]).score, 7)
     XCTAssertEqual(score([9, -1, -1, 10, -1, -1, 11, -1, -1]).score, 30)
     let six = score([4, 4, 4, 4, 4, 4, -1, -1, -1])
     XCTAssertEqual(six.score, -10)

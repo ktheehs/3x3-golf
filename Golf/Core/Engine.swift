@@ -225,9 +225,7 @@ enum Scoring {
       return Breakdown(score: cards.compactMap { $0?.points }.reduce(0, +), pairs: [], squares: [])
     }
     let score = cards.compactMap { $0?.points }.reduce(0, +)
-    var pairs: [[Int]] = []
     var squares: [[Int]] = []
-    var covered = Set<Int>()
     for r in 0..<2 {
       for c in 0..<2 {
         let x = [r * 3 + c, r * 3 + c + 1, (r + 1) * 3 + c, (r + 1) * 3 + c + 1]
@@ -239,32 +237,23 @@ enum Scoring {
     var best = Breakdown(score: score, pairs: [], squares: [])
     // All possible squares share the center. Compare each against pairs alone.
     for square in [[]] + squares {
-      covered = Set(square)
-      pairs = []
+      var pairs: [[Int]] = []
       var value = score
       if !square.isEmpty {
         value -= 10 + square.reduce(0) { $0 + (cards[$1]?.points ?? 0) }
       }
       for col in 0..<3 {
-        var row = 0
-        while row < 3 {
-          let ix = row * 3 + col
-          guard !covered.contains(ix), let rank = cards[ix]?.rank else {
-            row += 1
-            continue
-          }
-          var end = row + 1
-          while end < 3 && !covered.contains(end * 3 + col) && cards[end * 3 + col]?.rank == rank {
-            end += 1
-          }
-          if end - row >= 2 {
-            let group = (row..<end).map { $0 * 3 + col }
-            pairs.append(group)
-            covered.formUnion(group)
-            value -= cards[ix]!.points * group.count
-          }
-          row = end
+        // Both possible pairs use the middle card. Prefer the top pair on a tie.
+        let middle = col + 3
+        guard !square.contains(middle), let card = cards[middle] else { continue }
+        if cards[col]?.rank == card.rank {
+          pairs.append([col, middle])
+        } else if cards[col + 6]?.rank == card.rank {
+          pairs.append([middle, col + 6])
+        } else {
+          continue
         }
+        value -= 2 * card.points
       }
       if value <= best.score {
         best = Breakdown(score: value, pairs: pairs, squares: square.isEmpty ? [] : [square])

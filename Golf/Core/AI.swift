@@ -141,7 +141,7 @@ enum AI {
     } else if !view.final {
       next -= 0.4
     }
-    // Reward completing a vertical rank pair/triple or a 2x2 square.
+    // Reward completing a vertical pair or a 2x2 square.
     let completes = patternBonus(card: card, index: index, grid: grid)
     next -= completes * (level == .hard ? 0.55 : 0.3)
     next -= threatAdjustment(card: card, view: view, level: level)
@@ -181,10 +181,12 @@ enum AI {
     let row = index / 3
     let col = index % 3
     var bonus = 0.0
-    let vertical = (0..<3).filter { abs($0 - row) == 1 }.compactMap { grid[$0 * 3 + col] }
-    if vertical.count == 2 && vertical.allSatisfy({ $0.rank == card.rank }) {
-      bonus += 1.5
-    } else if vertical.contains(where: { $0.rank == card.rank }) {
+    let middle = grid[col + 3]?.rank
+    if row == 1 {
+      if grid[col]?.rank == card.rank || grid[col + 6]?.rank == card.rank {
+        bonus += 0.35
+      }
+    } else if middle == card.rank && grid[(2 - row) * 3 + col]?.rank != middle {
       bonus += 0.35
     }
     for r in max(0, row - 1)...min(1, row) {

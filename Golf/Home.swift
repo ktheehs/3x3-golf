@@ -358,7 +358,8 @@ struct Rules: View {
           Text("**K** = 0   **A** = 1   **J / Q** = 10")
           Text("2–10 score face value.")
           Text("Same rank, any suit. Use each card once for the lowest score.")
-          match([1, 4], rank: "7", label: "2 or 3 together vertically", points: "0")
+          match([1, 4], rank: "7", label: "2 together vertically", points: "0")
+          Text("If all 3 cards in a column match, only one pair scores zero. Count the third card.")
           match([0, 1, 3, 4], rank: "6", label: "4 in a 2 × 2 square", points: "−10")
         }
 

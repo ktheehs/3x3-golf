@@ -12,7 +12,7 @@ Tap New game, select the opponent count and difficulty, and optionally change in
 
 Nine holes use two standard shuffled decks with a rotating starter. All nine slots start hidden. Take a discard and use it, or draw stock and either swap any card or discard and flip a hidden card. After discarding with one hidden card left you may pass indefinitely. The first fully exposed grid gives each other player one final draw and action, then their remaining cards turn up automatically. Stock recycling keeps the top discard.
 
-Kings are zero, aces one, jacks and queens ten. Other ranks score their number. Only equal ranks match. Adjacent vertical pairs and triples score zero. A matching two-by-two scores −10. Each card counts once, choosing the lowest available score. Shared winners tie for first. Statistics count outright wins. Local SwiftData holds the current game and completed scorecards. Replacing a live game and clearing history each require confirmation.
+Kings are zero, aces one, jacks and queens ten. Other ranks score their number. Only equal ranks match. An adjacent vertical pair scores zero. If all three cards in a column match, the third card still scores its value. A matching two-by-two scores −10. Each card counts once, choosing the lowest available score. Shared winners tie for first. Statistics count outright wins. Local SwiftData holds the current game and completed scorecards. Replacing a live game and clearing history each require confirmation.
 
 ## Extra Hard opponents
 

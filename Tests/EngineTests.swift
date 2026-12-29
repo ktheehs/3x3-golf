@@ -9,7 +9,7 @@ final class EngineTests: XCTestCase {
     XCTAssertEqual(Card(id: 10).points, 10)
     XCTAssertEqual(Card(id: 25).rank, 13)
   }
-  func testScoringVerticalPairTripleAndSquare() {
+  func testScoringVerticalPairAndSquare() {
     let pair = [
       Card(id: 0), Card(id: 13), Card(id: 4), Card(id: 26), Card(id: 6), Card(id: 7), Card(id: 8),
       Card(id: 9), Card(id: 10),
@@ -23,6 +23,28 @@ final class EngineTests: XCTestCase {
     ]
     XCTAssertTrue(Scoring.evaluate(square.map(Optional.some)).squares.contains([0, 1, 3, 4]))
   }
+  func testThreeOfAKindInEachOfTwoColumnsLeavesTwoScoringCards() {
+    let cards = [
+      Card(id: 2), Card(id: 16), Card(id: 6),
+      Card(id: 41), Card(id: 3), Card(id: 49),
+      Card(id: 15), Card(id: 42), Card(id: 12),
+    ]
+    let result = Scoring.evaluate(cards.map(Optional.some))
+    XCTAssertEqual(result.pairs, [[0, 3], [1, 4]])
+    XCTAssertEqual(result.score, 3 + 4 + 7 + 10)
+  }
+
+  func testLowerPairAndSeparatedMatches() {
+    let cards: [Card?] = [
+      nil, Card(id: 3), nil,
+      Card(id: 2), nil, nil,
+      Card(id: 15), Card(id: 16), nil,
+    ]
+    let result = Scoring.evaluate(cards)
+    XCTAssertEqual(result.pairs, [[3, 6]])
+    XCTAssertEqual(result.score, 8)
+  }
+
   func testObservationHidesDownCardsAndPubliclyTracksReveals() {
     var game = Game(names: ["A", "B"], difficulties: [.easy, .hard])
     let hidden = game.observation()
