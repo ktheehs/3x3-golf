@@ -1,5 +1,7 @@
 # 3x3 Golf
 
+[Website](https://ktheehs.github.io/nine-card-blind-golf/) · [Privacy policy](https://ktheehs.github.io/nine-card-blind-golf/privacy/)
+
 Offline SwiftUI card golf on iPhone and iPad for one player and 3–8 computer opponents. Open **3x3Golf.xcodeproj** in Xcode with the iOS 27.1 SDK or newer. Select the shared **3x3Golf** scheme and an iPhone or iPad simulator running iOS or iPadOS 18.7 or newer, then choose Run. For a physical device select your signing team and a unique bundle identifier. Gameplay works offline and requires no third-party packages.
 
 The universal app requires iOS or iPadOS 18.7 or newer. iPad supports all four orientations and resizable windows. Wide windows place the board beside the opponents and draw piles. Tall or narrow windows stack the field, board and controls. Rotate or resize while holding a card to check that the card and turn remain in place.

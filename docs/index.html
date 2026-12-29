@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3×3 Golf · Card golf for iPhone and iPad</title>
+  <meta name="description" content="Play nine holes of offline card golf against computer opponents. Draw, swap and match cards to finish with the lowest score.">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="course">
+    <header class="masthead wrap">
+      <a class="brand" href="./"><img src="assets/icon.png" width="44" height="44" alt="">3×3 Golf</a>
+      <nav aria-label="Main">
+        <a href="./" aria-current="page">Home</a>
+        <a href="privacy/">Privacy</a>
+      </nav>
+    </header>
+    <main>
+      <section class="intro wrap" aria-labelledby="tagline">
+        <div class="copy">
+          <h1 id="tagline">Nine cards.<br><em>Nine holes.</em></h1>
+          <p>Play card golf offline on iPhone and iPad. Match pairs, build squares and finish with the lowest score.</p>
+          <a class="button" href="#rules">How to play
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v16m-7-7 7 7 7-7"/>
+            </svg>
+          </a>
+        </div>
+        <div class="hand" aria-hidden="true">
+          <div class="card back"></div>
+          <div class="card spade">
+            <span>A♠</span>
+            <svg viewBox="0 0 100 100"><path d="M50 2C37 23 5 38 5 59C5 82 35 88 46 68Q45 85 31 97H69Q55 85 54 68C65 88 95 82 95 59C95 38 63 23 50 2Z"/></svg>
+            <span>A♠</span>
+          </div>
+          <div class="card heart">
+            <span>A♥</span>
+            <svg viewBox="0 0 100 100"><path d="M50 94C42 82 4 53 4 30C4 3 37 -1 50 22C63 -1 96 3 96 30C96 53 58 82 50 94Z"/></svg>
+            <span>A♥</span>
+          </div>
+        </div>
+      </section>
+      <section class="rules" id="rules" aria-labelledby="rules-heading">
+        <div class="wrap">
+          <h2 id="rules-heading">How to play</h2>
+          <div class="steps">
+            <section>
+              <img src="assets/RulesDraw.webp" width="110" height="110" alt="">
+              <h3>Draw a card</h3>
+              <p>Start with nine cards face down. Take the top discard or draw from the stock. Swap your draw for any card in your grid.</p>
+            </section>
+            <section>
+              <img src="assets/ScorecardIcon.webp" width="110" height="110" alt="">
+              <h3>Make a match</h3>
+              <p>Put one card directly above another of the same rank to score zero. Make a 2×2 square of the same rank to score −10.</p>
+            </section>
+            <section>
+              <img src="assets/RulesFlag.webp" width="110" height="110" alt="">
+              <h3>Finish the hole</h3>
+              <p>When one player reveals all nine cards, everyone else gets one last turn. The lowest total after nine holes wins.</p>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <footer class="wrap"><span>3×3 Golf</span><a href="privacy/">Privacy policy</a></footer>
+</body>
+</html>

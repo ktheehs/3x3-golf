@@ -1,0 +1,200 @@
+@font-face {
+  font-family: Fraunces;
+  src: url("assets/fraunces.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url("assets/fraunces-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --ink: #123e31;
+  --red: #a63821;
+  --paper: #fffaf0;
+  --line: #173e3233;
+  --serif: Fraunces, Georgia, serif;
+  --sky: #ffeac6;
+  --horizon: clamp(680px, 57vw, 930px);
+  color: var(--ink);
+  background: var(--paper);
+  font-family: system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body, h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-underline-offset: .25em; }
+a:hover { color: var(--red); }
+a:focus-visible { outline: 3px solid #126aab; outline-offset: 5px; }
+.wrap { width: min(86%, 1180px); margin-inline: auto; }
+.course::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--horizon);
+  background:
+    linear-gradient(180deg, #fff1d6eb 4%, transparent 25%),
+    radial-gradient(ellipse 58% 44% at 22% 47%, #ffecc8c9, transparent 92%),
+    var(--sky) url("assets/fairway.webp") center bottom / cover;
+  z-index: -1;
+}
+.masthead, .brand, nav, footer { display: flex; align-items: center; }
+.masthead, footer { justify-content: space-between; }
+.masthead { height: 92px; border-bottom: 1px solid var(--line); }
+.masthead a { text-decoration: none; }
+.brand { font: 650 28px/1 var(--serif); letter-spacing: -.045em; gap: 12px; }
+.brand img { border-radius: 23%; }
+nav { gap: clamp(18px, 3vw, 40px); font-weight: 600; }
+nav a { display: block; padding-block: 14px; }
+nav a[aria-current] { text-decoration: underline 2px var(--red); text-underline-offset: .5em; }
+
+.intro {
+  height: calc(var(--horizon) - 92px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding-bottom: calc(var(--horizon) * .17);
+}
+h1, h2, h3 { font-family: var(--serif); font-weight: 610; letter-spacing: -.045em; }
+h1 { font-size: clamp(68px, 7.9vw, 114px); line-height: .99; }
+em { color: var(--red); font-weight: 540; }
+.copy p {
+  font-size: clamp(17px, 1.45vw, 20px);
+  font-weight: 470;
+  max-width: 38ch;
+  line-height: 1.5;
+  margin-block: 24px 30px;
+  text-wrap: pretty;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 21px;
+  font-weight: 600;
+  padding: 16px 26px;
+  text-decoration: none;
+  border-radius: 99px;
+  color: white;
+  background: var(--ink);
+}
+.button:hover { color: white; background: #205941; }
+
+.hand {
+  position: relative;
+  justify-self: center;
+  width: 89%;
+  aspect-ratio: 1.34;
+  container-type: inline-size;
+  isolation: isolate;
+}
+.card {
+  position: absolute;
+  width: 43%;
+  aspect-ratio: .7;
+  top: 6%;
+  left: 28.5%;
+  border-radius: 3.5cqw;
+  background: #fff7df url("assets/fairway.webp") left top / 300% auto;
+  box-shadow: 0 1px 0 1px #9f784f, 0 2px 0 1px #ffedbf, 0 3px 0 1px #96653a,
+    0 1.6cqw 2.4cqw #3b271835, 0 .4cqw .8cqw #441f1026;
+  border: .6cqw solid #fff5d9;
+  display: grid;
+  place-items: center;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 1.15cqw;
+  border: 1px solid #b48f5366;
+  border-radius: 2cqw;
+}
+.card svg { width: 52%; fill: currentColor; }
+.card span {
+  position: absolute;
+  inset: 3cqw auto auto 3cqw;
+  width: 1em;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font: 640 6.9cqw/.93 var(--serif);
+}
+.card span:last-child { inset: auto 3cqw 3cqw auto; transform: rotate(180deg); }
+.spade { transform: translate(-48%, 5%) rotate(-21deg); }
+.back { transform: translate(0,-6%) rotate(-2deg); background: #0b3927 url("assets/back.webp") center / cover; }
+.back::before { display: none; }
+.heart { color: #bc3922; transform: translate(51%, 6%) rotate(17deg); }
+
+.rules { text-align: center; padding-block: 72px 84px; }
+.rules h2 { font-size: clamp(42px, 4.3vw, 62px); }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6%; margin-top: 42px; }
+.steps img { display: block; margin: auto; object-fit: contain; mix-blend-mode: multiply; }
+.steps h3 { font-size: 29px; margin-block: 22px 10px; }
+.steps p, article p { font-size: 17px; line-height: 1.65; color: #27483a; text-wrap: pretty; }
+footer { padding-block: 30px; border-top: 1px solid var(--line); font-weight: 600; }
+footer span { font: 640 22px var(--serif); letter-spacing: -.04em; }
+
+.policy { background: linear-gradient(#fff0d399,transparent 140px), var(--paper); }
+.policy-title {
+  background: linear-gradient(90deg,#ffedcda6 32%,transparent 95%),
+    url("assets/fairway.webp") center 52% / cover;
+  padding: 48px max(7%, (100% - 720px)/2) 78px;
+}
+.policy-title h1 { font-size: clamp(45px,6vw,80px); }
+.policy-title p { font-size: 15px; margin-top: 18px; font-weight: 550; }
+article { width: min(86%, 720px); margin: 48px auto 72px; }
+article .lead { font: 480 clamp(21px,2.2vw,26px)/1.4 var(--serif); letter-spacing: -.016em; color: var(--ink); }
+article h2 { font-size: clamp(26px,2.6vw,32px); margin: 36px 0 10px; }
+article p + p { margin-top: 14px; }
+article a { font-weight: 600; }
+
+@media (max-width: 1000px) {
+  .wrap { width: 89%; }
+  h1 { font-size: 8.3vw; }
+  .intro { padding-bottom: 110px; }
+  .copy p { max-width: 33ch; }
+  .steps { gap: 4%; }
+  .steps h3 { font-size: 25px; }
+  .policy-title { padding-left: 7%; }
+}
+@media (max-width: 720px) {
+  :root { --horizon: clamp(748px, 143vw, 950px); }
+  .masthead { height: 74px; }
+  .brand { gap: 8px; font-size: 23px; }
+  .brand img { width: 36px; height: 36px; }
+  nav { font-size: 15px; }
+  .course::before {
+    background: linear-gradient(180deg,#ffedcd 33%,#ffedcdd9 44%,transparent 70%),
+      var(--sky) url("assets/fairway.webp") right bottom / auto 68% no-repeat;
+  }
+  .intro {
+    display: flex;
+    flex-direction: column;
+    height: calc(var(--horizon) - 74px);
+    padding: 34px 0 0;
+    text-align: center;
+  }
+  h1 { font-size: clamp(54px, 14.1vw, 84px); }
+  .copy p { margin: 17px auto 20px; font-size: 16px; }
+  .button { padding: 13px 22px; font-size: 15px; gap: 14px; }
+  .hand { width: min(71vw, 386px); margin-top: 44px; flex: none; }
+  .rules { padding-block: 45px 50px; }
+  .steps { grid-template-columns: 1fr; gap: 36px; margin-top: 32px; }
+  .steps h3 { margin-top: 10px; font-size: 27px; }
+  .steps img { width: 92px; height: 92px; }
+  .steps p { max-width: 38ch; margin: auto; }
+  .policy-title {
+    padding-block: 41px 70px;
+    background: linear-gradient(90deg,#ffedcdee 4%,#ffedcde8 61%,#ffedcdab 75%,transparent 91%),
+      url("assets/fairway.webp") right 45% / cover;
+  }
+  .policy-title p { font-size: 14px; }
+  article { margin-block: 34px 50px; }
+  .steps p, article p { font-size: 16px; }
+}
+@media (max-width: 370px) {
+  .brand { font-size: 20px; }
+  nav { font-size: 14px; gap: 13px; }
+  .policy-title h1 { font-size: 41px; }
+}
