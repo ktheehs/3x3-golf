@@ -4,9 +4,9 @@ Use [description.txt](description.txt) and [keywords.txt](keywords.txt) for the 
 
 ## Header artwork
 
-[5244 × 2950](headers/header-5244x2950.jpg) · [3840 × 1646](headers/header-3840x1646.jpg)
+[5244 × 2950](headers/header-5244x2950.png) · [3840 × 1646](headers/header-3840x1646.png)
 
-Both JPEGs use the same text-free illustration, with the playing cards and flag visible in both crops. Check the crop against the [Apple artwork template](https://developer.apple.com/app-store/asset-best-practices/) for the requested placement.
+Both PNGs use the same text-free illustration, with the playing cards and flag visible in both crops. Check the crop against the [Apple artwork template](https://developer.apple.com/app-store/asset-best-practices/) for the requested placement.
 
 ## Screenshot order
 
