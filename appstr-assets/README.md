@@ -8,14 +8,28 @@ Use [description.txt](description.txt) and [keywords.txt](keywords.txt) for the 
 
 Both PNGs use the same text-free illustration, with the playing cards and flag visible in both crops. Check the crop against the [Apple artwork template](https://developer.apple.com/app-store/asset-best-practices/) for the requested placement.
 
-## Screenshot order
+## Screenshots
 
-These are illustrated wireframes based on the SwiftUI views, with sample hands and scores. For submission, replace the interface in each composition with a matching capture from the release build. Keep the captions clear of gameplay and controls. See [App Review Guideline 2.3.3](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata).
+Choose **one** of the two five-image portrait sets for the iPhone 6.1″ or 6.3″ upload area. The same five scenes are composed for both sizes. For iPhone Duo, the inner display shows the board and controls side by side, while the outer display stacks them. The files are numbered in viewing order within each folder.
 
-| Feature | iPhone 6.9″ · 1320 × 2868 | iPad 13″ · 2752 × 2064 |
+| App Store Connect display | PNG dimensions | Folder |
 | --- | --- | --- |
-| 1. Draw from either pile | [Table](screenshots/iphone-6.9/01-nine-holes.png) | [Table](screenshots/ipad-13/01-nine-holes.png) |
-| 2. Complete a square of sevens | [Dark appearance](screenshots/iphone-6.9/02-square.png) | [Dark appearance](screenshots/ipad-13/02-square.png) |
-| 3. Choose difficulty per opponent | [New game](screenshots/iphone-6.9/03-opponents.png) | [New game](screenshots/ipad-13/03-opponents.png) |
-| 4. Compare final scores | [Scorecard](screenshots/iphone-6.9/04-scorecard.png) | [Results and scoring breakdown](screenshots/ipad-13/04-results.png) |
-| 5. Continue a saved game | [Home](screenshots/iphone-6.9/05-resume.png) | [Home](screenshots/ipad-13/05-resume.png) |
+| iPhone 6.1″ | 1179 × 2556 portrait | [iPhone 6.1″](screenshots/iphone-6.1/) |
+| iPhone 6.3″ | 1206 × 2622 portrait | [iPhone 6.3″](screenshots/iphone-6.3/) |
+| iPhone Duo, inner | 2853 × 2007 landscape | [Inner display](screenshots/iphone-duo/inner/) |
+| iPhone Duo, outer | 1398 × 2034 portrait | [Outer display](screenshots/iphone-duo/outer/) |
+| iPad 13″ | 2752 × 2064 landscape | [iPad](screenshots/ipad-13/) |
+
+The 886 × 1920 and 1920 × 886 sizes apply to app preview videos. Use the PNGs in the screenshot area.
+
+## Capture guide
+
+These are illustrated wireframes based on the SwiftUI views, with sample hands and scores. Before submission, use matching captures from the release build for the interface in each composition. Keep the captions clear of gameplay and controls.
+
+1. Show a hand with a vertical pair and a useful discard. The open Duo layout shows eight opponents alongside the board.
+2. Complete a 2×2 square of sevens in dark mode to show the −10 bonus.
+3. Expand Customize opponents to show the individual difficulty settings.
+4. Show the final scorecard in portrait or the standings and scoring breakdown in landscape.
+5. Return home with a saved game so the Continue button shows the current hole.
+
+See [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/), [App Store asset best practices](https://developer.apple.com/app-store/asset-best-practices/#screenshots), [iPhone Duo preparation](https://developer.apple.com/iphone-duo/) and [App Review Guideline 2.3.3](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata).
