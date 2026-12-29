@@ -1,0 +1,22 @@
+The top discard is a seven. Do you take it? In 3x3 Golf, that card could cost you seven points, make a pair worth zero, or complete a square worth −10.
+
+Play nine holes of card golf offline on iPhone or iPad. The lowest total wins.
+
+Start blind
+Each hole begins with nine cards face down in a 3×3 grid. Take the visible discard or draw from the stock. Tap or drag your new card to replace one in your grid. Don’t like what you drew from the stock? Discard it and turn over a hidden card instead.
+
+Play for a match
+Place a card directly above or below another of the same rank and the pair scores zero. Arrange four of the same rank in a 2×2 square to score −10. Suits don’t matter. Keep an eye out for kings, too. Even on their own, they’re worth zero.
+
+Decide when to finish
+One card left face down? Be the first to reveal all nine and everyone else gets one last turn. If you’d rather wait, you can discard a stock draw and pass. Tap an opponent to see their grid before you decide.
+
+Set up your table
+• Play against 3 to 8 computer opponents.
+• Pick Easy, Medium, Hard, or Extra Hard for each seat.
+• Adjust the pace of play, card contrast, sounds, and haptics.
+
+Pick up where you left off
+Your game saves after every move. With iCloud Drive available, you can also continue on another device once your save syncs.
+
+Look back through completed scorecards, track your win streak, and see how low you can go on a single hole or across all nine.

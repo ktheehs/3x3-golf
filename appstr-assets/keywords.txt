@@ -1,0 +1,1 @@
+card,game,nine,9,blind,offline,solo,strategy,matching,pairs,classic,casual,deck,grid,single,player
