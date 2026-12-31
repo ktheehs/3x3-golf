@@ -56,4 +56,19 @@ final class ResumeTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Flip a hidden card"].waitForExistence(timeout: 3))
     app.buttons["Face down card, top left"].tap()
   }
+
+  @MainActor func testPauseAndResumeDuringComputerTurns() {
+    let app = startGame()
+    app.buttons["Draw from stock"].tap()
+    app.buttons["Face down card, top left"].tap()
+    let opponent = app.staticTexts.matching(
+      NSPredicate(format: "label ENDSWITH %@", " is playing")
+    ).firstMatch
+    XCTAssertTrue(opponent.waitForExistence(timeout: 3))
+    app.buttons["Menu"].tap()
+    app.buttons["Resume"].tap()
+    XCTAssertTrue(app.staticTexts["Draw a card"].waitForExistence(timeout: 20))
+    app.buttons["Draw from stock"].tap()
+    XCTAssertTrue(app.staticTexts["heldCard"].waitForExistence(timeout: 3))
+  }
 }

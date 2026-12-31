@@ -29,6 +29,7 @@ enum ExtraHard {
     var squares = sums
     var rng = SystemRandomNumberGenerator()
     for _ in 0..<samples {
+      if Task.isCancelled { return options[0].move }
       // Compare all options on the same hypothetical deal.
       let deal = Game(simulating: view, unseen: unseen.shuffled(using: &rng))
       for i in options.indices {

@@ -68,7 +68,6 @@ struct Clubhouse: View {
   @State private var error: String?
   @State private var page = Page.home
   @State private var panel: Panel?
-  @State private var revision = 0
   @State private var revealing = false
   @State private var conflict: SaveProgress?
   @State private var upload: Task<Void, Never>?
@@ -111,7 +110,11 @@ struct Clubhouse: View {
             }
           } else {
             Table(
-              game: game, play: { if game.current == 0 { apply($0) } },
+              game: game,
+              play: { move in
+                guard game.current == 0, activeGame == game else { return }
+                apply(move)
+              },
               menu: { panel = .pause }, scores: { panel = .scores })
           }
         }
@@ -189,23 +192,21 @@ struct Clubhouse: View {
       guard loaded else { return }
       if state == .active { sync() } else { persist() }
     }
-    .task(id: canThink ? revision : -1) {
-      guard canThink, let game = archive.game else { return }
-      let stamp = revision
-      // Leave time to read the final-draw cue even at the fastest AI speed.
-      let delay = game.isAwaitingFinalDraw ? max(speed, 0.9) : speed
-      try? await Task.sleep(for: .seconds(delay))
-      guard !Task.isCancelled else { return }
-      let view = game.observation()
-      let level = game.players[game.current].difficulty
-      let move = await Task.detached { AI.choose(view, level: level) }.value
-      if !Task.isCancelled && stamp == revision && canThink { apply(move) }
+    .task(id: canThink) { [canThink] in
+      guard canThink else { return }
+      await CPUTurns.run(speed: speed, currentGame: { activeGame }, apply: apply)
     }
   }
 
+  private var activeGame: Game? {
+    guard page == .table, phase == .active, panel == nil, error == nil, conflict == nil
+    else { return nil }
+    return archive.game
+  }
+
   private var canThink: Bool {
-    page == .table && phase == .active && panel == nil && error == nil && conflict == nil
-      && archive.game?.finished == false && archive.game?.current != 0
+    guard let game = activeGame else { return false }
+    return !game.finished && game.current != 0
   }
 
   private func restore() {
@@ -240,7 +241,6 @@ struct Clubhouse: View {
   }
 
   private func storeLocal() -> Bool {
-    revision += 1
     do {
       let data = try JSONEncoder().encode(archive)
       if let save {
